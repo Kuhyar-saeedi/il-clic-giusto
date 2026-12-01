@@ -39,28 +39,40 @@ def test_renders_plan_with_map():
     at = fresh()
     assert not at.exception
     assert len(at.tabs) == 5
-    assert 'class="stepper"' in blob(at) and "<svg" not in blob(at)  # step 1 is light: no map yet
-    go(at, 3)
+    assert 'class="stepper"' in blob(at) and "<svg" not in blob(at)  # first page is light: no map yet
+    go(at, 4)
     assert not at.exception and "<svg" in blob(at) and "piano" in blob(at).lower()
 
 
 def test_wizard_steps_next_back_and_gate():
     at = fresh()
     assert at.session_state["step"] == 0
-    click(at, "Avanti")
-    assert at.session_state["step"] == 1
-    click(at, "Avanti")
-    assert at.session_state["step"] == 2
-    at.multiselect(key=W(at, "j_burdens")).set_value([]).run()
+    for expected in (1, 2, 3):
+        click(at, "Avanti")
+        assert at.session_state["step"] == expected
+    at.button_group(key=W(at, "j_burdens")).set_value([]).run()
     assert [b for b in at.button if "Avanti" in b.label][0].disabled  # cannot continue with nothing picked
-    at.multiselect(key=W(at, "j_burdens")).set_value(["docs"]).run()
+    at.button_group(key=W(at, "j_burdens")).set_value(["docs"]).run()
     click(at, "Avanti")
-    assert at.session_state["step"] == 3 and not at.exception and "Documenti" in blob(at)
+    assert at.session_state["step"] == 4 and not at.exception and "<svg" in blob(at)
     click(at, "Indietro")
-    assert at.session_state["step"] == 2
-    go(at, 3)
+    assert at.session_state["step"] == 3
+    go(at, 4)
     click(at, "Ricomincia")
     assert at.session_state["step"] == 0
+
+
+def test_bottom_nav_switches_between_chosen_topics():
+    at = fresh()
+    at.session_state["j_burdens"] = ["docs", "travel", "support"]
+    go(at, 4)
+    keys = [b.key for b in at.button if (b.key or "").startswith("nav_")]
+    assert keys == ["nav_overview_it", "nav_docs_it", "nav_travel_it", "nav_support_it"]  # only the chosen topics, in order
+    click(at, "🚆")
+    assert at.session_state["nav"] == "travel" and not at.exception
+    assert "Distanza e viaggi" in blob(at) and "google.com/maps/search" in blob(at)
+    click(at, "🗺️")
+    assert at.session_state["nav"] == "overview" and "<svg" in blob(at)
 
 
 def test_all_burdens_all_audiences_both_languages():
@@ -69,17 +81,21 @@ def test_all_burdens_all_audiences_both_languages():
             at = fresh()
             at.radio(key="lang_choice").set_value(lang).run()
             at.radio(key=W(at, "aud")).set_value(aud).run()
-            go(at, 2)
-            at.multiselect(key=W(at, "j_burdens")).set_value(list(jc.BURDENS)).run()
             go(at, 3)
+            at.button_group(key=W(at, "j_burdens")).set_value(list(jc.BURDENS)).run()
+            go(at, 4)
             assert not at.exception, (lang, aud)
-            assert "google.com/maps/search" in blob(at)
+            for b_ in jc.BURDENS:  # every topic page renders, with map links
+                at.session_state["nav"] = b_
+                at.run()
+                assert not at.exception, (lang, aud, b_)
+                assert "google.com/maps/search" in blob(at)
 
 
 def test_no_burden_asks_to_pick():
     at = fresh()
-    go(at, 2)
-    at.multiselect(key=W(at, "j_burdens")).set_value([]).run()
+    go(at, 3)
+    at.button_group(key=W(at, "j_burdens")).set_value([]).run()
     assert not at.exception and at.info
 
 
@@ -100,14 +116,14 @@ def test_language_switch_keeps_state():
     """Regression: switching language changed widget identities and crashed the app on Streamlit Cloud."""
     at = fresh()
     at.radio(key=W(at, "aud")).set_value("senior").run()
-    go(at, 2)
-    at.multiselect(key=W(at, "j_burdens")).set_value(["docs", "support"]).run()
+    go(at, 3)
+    at.button_group(key=W(at, "j_burdens")).set_value(["docs", "support"]).run()
     for lang in ("en", "it", "en"):
         at.radio(key="lang_choice").set_value(lang).run()
         assert not at.exception, lang
-        assert at.session_state["aud"] == "senior" and at.session_state["step"] == 2
+        assert at.session_state["aud"] == "senior" and at.session_state["step"] == 3
         assert at.radio(key=W(at, "size_choice")).value == 2
-        assert at.multiselect(key=W(at, "j_burdens")).value == ["docs", "support"]
+        assert at.button_group(key=W(at, "j_burdens")).value == ["docs", "support"]
     go(at, 0)
     assert at.radio(key=W(at, "aud")).value == "senior"
     assert "Before you click" not in blob(at) and "Care reaches you" in blob(at)
@@ -143,6 +159,7 @@ def test_trial_sites_have_map_and_route_links(monkeypatch):
                 sites=[{"facility": "Ospedale A", "city": "Roma"}, {"facility": "", "city": "Bari"}])
     monkeypatch.setattr(trials, "fetch", lambda term, *a, **k: [mock])
     at = fresh()
+    go(at, 1)
     at.text_input(W(at, "city")).set_value("Napoli").run()
     click(at, "Cerca studi aperti")
     assert not at.exception
@@ -153,8 +170,11 @@ def test_trial_sites_have_map_and_route_links(monkeypatch):
 
 def test_who_pills_are_map_links_and_city_is_used():
     at = fresh()
+    go(at, 1)
     at.text_input(W(at, "city")).set_value("Bari").run()
-    go(at, 3)
+    go(at, 4)
+    at.session_state["nav"] = "docs"
+    at.run()
     assert not at.exception
     assert "Bari" in blob(at) and "google.com/maps/search" in blob(at)
     # language switch keeps the city and still renders
@@ -179,7 +199,7 @@ def test_search_example_button_fills_query():
 
 
 def test_stats_share_and_large_print():
-    at = go(fresh(), 3)
+    at = go(fresh(), 4)
     b = blob(at)
     assert 'class="stats"' in b and "help" in b
     assert any("grandi" in x.proto.label.lower() for x in at.get("download_button"))
@@ -200,12 +220,12 @@ def test_intent_box_builds_the_plan():
     at.text_input(W(at, "intent")).set_value("Ho 72 anni, sono solo e non capisco le carte").run()
     click(at, "Crea il mio piano")
     assert not at.exception
-    assert at.session_state["step"] == 3 and at.session_state["aud"] == "senior"
+    assert at.session_state["step"] == 4 and at.session_state["aud"] == "senior"
     assert set(at.session_state["j_burdens"]) >= {"docs", "support", "understand"}
     assert at.radio(key=W(at, "size_choice")).value == 2  # senior profile still enlarges the text
-    assert len(at.chat_message) == 2 and "google.com/maps/search" in blob(at)
+    assert len(at.chat_message) == 2 and "<svg" in blob(at)
     click(at, "Indietro")
-    assert at.session_state["step"] == 2 and len(at.chat_message) == 0
+    assert at.session_state["step"] == 3 and len(at.chat_message) == 0
 
 
 def test_intent_box_unrecognised_stays_on_step_one_and_en_works():
@@ -216,4 +236,4 @@ def test_intent_box_unrecognised_stays_on_step_one_and_en_works():
     at.radio("lang_choice").set_value("en").run()
     at.text_input(W(at, "intent")).set_value("My father has been in treatment for years, the paperwork is exhausting").run()
     click(at, "Create my plan")
-    assert not at.exception and at.session_state["step"] == 3 and at.session_state["j_stage"] == "ongoing"
+    assert not at.exception and at.session_state["step"] == 4 and at.session_state["j_stage"] == "ongoing"

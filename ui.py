@@ -20,12 +20,23 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding: 3.6rem 3rem 2rem 3rem; max-width: 100%; }}
+    .block-container {{ padding: 3.6rem 3rem 7rem 3rem; max-width: 100%; }}
     .hero {{ background: linear-gradient(135deg,#0F766E 0%,#0E7490 55%,#1D4ED8 100%); color:#fff;
              border-radius: 24px; padding: 1.6rem 1.8rem; margin-bottom: .8rem; }}
     .hero .brand {{ font-weight: 700; letter-spacing:.02em; opacity:.95; font-size:1rem; }}
     .hero h1 {{ color:#fff; font-size: 2.2rem; line-height:1.15; margin:.25rem 0 .5rem 0; padding:0; }}
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
+    .compact {{ color:#0F766E; font-size:1.05rem; padding:.2rem 0 .4rem 0; }}
+    .st-key-menu {{ position:fixed; top:.55rem; left:1rem; z-index:1000002; width:auto; }}
+    .st-key-menu button {{ border-radius:999px; font-size:1.4rem; min-height:2.6rem; padding:0 .9rem; background:#fff; border:1px solid #B7DAD4; }}
+    .st-key-bottomnav {{ position:fixed; bottom:.9rem; left:50%; transform:translateX(-50%); z-index:1000; width:auto; max-width:96vw;
+                        background:#fff !important; isolation:isolate; border:1px solid #B7DAD4; border-radius:999px; padding:.4rem .5rem;
+                        box-shadow:0 8px 28px rgba(15,118,110,.28); flex-wrap:nowrap; gap:.3rem; }}
+    .st-key-bottomnav button {{ border-radius:999px; min-height:3.2rem; font-size:1.5rem; padding:0 .9rem; border:none; background:transparent; }}
+    .st-key-bottomnav button[kind="primary"] {{ background:#0F766E; color:#fff; font-size:1rem; font-weight:700; }}
+    [data-testid="stButtonGroup"] button {{ font-size:1.05rem; padding:.55rem 1rem; border-radius:14px; }}
+    [data-testid="stButtonGroup"] button[aria-pressed="true"] {{ background:#0F766E !important; color:#fff !important; border-color:#0F766E !important; font-weight:700; }}
+    [data-testid="stButtonGroup"] button[aria-pressed="true"] * {{ color:#fff !important; }}
     .stepper {{ display:flex; align-items:center; gap:.4rem; margin:.2rem 0 1rem 0; }}
     .stepper .bar {{ flex:1; height:3px; background:#CBD5E1; border-radius:3px; }}
     .stp {{ display:flex; align-items:center; gap:.45rem; }}
@@ -70,6 +81,11 @@ def css(size_pct: int, contrast: bool) -> str:
         base += """
         .stApp, .stApp p, .stApp li, .stApp label, .stApp span { color:#000 !important; }
         .stApp { background:#FFFFFF !important; }
+        .st-key-bottomnav { border:3px solid #000 !important; background:#fff !important; }
+        .st-key-bottomnav button[kind="primary"] { background:#000 !important; color:#fff !important; }
+        [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[aria-pressed="true"] * { background:#000 !important; color:#fff !important; }
+        .st-key-menu button { border:3px solid #000 !important; color:#000 !important; }
+        .compact { color:#000 !important; }
         .card, .scene, .verdict { border-width:3px !important; border-color:#000 !important; background:#fff !important; }
         .hero { background:#000 !important; border:3px solid #000; }
         .hero, .hero p, .hero h1, .hero .brand, .hero .chip { color:#fff !important; }
@@ -83,6 +99,10 @@ def css(size_pct: int, contrast: bool) -> str:
         a { color:#0000EE !important; text-decoration:underline !important; }
         """
     return f"<style>{base}</style>"
+
+
+def compact(brand: str, title: str) -> str:
+    return f'<div class="compact">🧭 <b>{esc(brand)}</b> · {esc(title)}</div>'
 
 
 def stepper(labels: list[str], cur: int) -> str:

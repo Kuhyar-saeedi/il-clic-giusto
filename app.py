@@ -222,7 +222,7 @@ def run_search() -> None:
 
 def nav_row(step: int, sel: list[str]) -> None:
     if step >= LAST:  # last page: back / restart at the top (the bottom has the topic icon bar)
-        n1, n2, _n3 = st.columns([1, 1, 3])
+        n1, n2 = st.columns(2)
         n1.button("← " + L("wz_back"), key=f"wz_back_{lang}_{step}", on_click=go_step, args=(step - 1,), width="stretch")
         n2.button("↺ " + L("wz_restart"), key=f"wz_restart_{lang}", on_click=go_step, args=(0,), width="stretch")
         return

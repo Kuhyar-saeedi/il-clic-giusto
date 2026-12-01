@@ -20,10 +20,10 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding: 5.6rem 1rem 10rem 1rem; max-width: 600px !important; margin-left:auto; margin-right:auto; }}
+    .block-container {{ padding: 5.6rem 1rem 10rem 1rem; max-width: 450px !important; margin-left:auto; margin-right:auto; }}
     [data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stStatusWidget"],
     [data-testid="manage-app-button"], [class*="viewerBadge"], [class*="StyledViewerBadge"], #MainMenu, footer {{ display:none !important; }}
-    .stTabs [role="tablist"] {{ position:fixed; top:0; left:50%; transform:translateX(-50%); width:min(100%,600px); box-sizing:border-box; z-index:1000; background:#fff; padding:.35rem .6rem 0 4.4rem;
+    .stTabs [role="tablist"] {{ position:fixed; top:0; left:50%; transform:translateX(-50%); width:min(100%,450px); box-sizing:border-box; z-index:1000; background:#fff; padding:.35rem .6rem 0 4.4rem;
                               box-shadow:0 2px 12px rgba(15,118,110,.18); }}
     .hero {{ background: linear-gradient(135deg,#0F766E 0%,#0E7490 55%,#1D4ED8 100%); color:#fff;
              border-radius: 24px; padding: 1.6rem 1.8rem; margin-bottom: .8rem; }}
@@ -31,9 +31,9 @@ def css(size_pct: int, contrast: bool) -> str:
     .hero h1 {{ color:#fff; font-size: 2.2rem; line-height:1.15; margin:.25rem 0 .5rem 0; padding:0; }}
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
     .compact {{ color:#0F766E; font-size:1.05rem; padding:.2rem 0 .4rem 0; }}
-    .st-key-menu {{ position:fixed; top:.9rem; left:max(.7rem, calc(50% - 300px + .7rem)); z-index:1000002; width:auto; }}
+    .st-key-menu {{ position:fixed; top:.9rem; left:max(.7rem, calc(50% - 225px + .7rem)); z-index:1000002; width:auto; }}
     .st-key-menu button {{ border-radius:999px; font-size:1.4rem; min-height:2.6rem; padding:0 .9rem; background:#fff; border:1px solid #D1D5DB; }}
-    .st-key-stepnav {{ position:fixed; bottom:3.8rem; left:50%; transform:translateX(-50%); z-index:1000; width:min(94vw,560px);
+    .st-key-stepnav {{ position:fixed; bottom:3.8rem; left:50%; transform:translateX(-50%); z-index:1000; width:min(94vw,430px);
                       background:#fff; border:1px solid #D1D5DB; border-radius:22px; padding:.5rem; gap:.5rem; flex-wrap:nowrap;
                       box-shadow:0 8px 28px rgba(15,118,110,.28); }}
     .st-key-stepnav > div {{ flex:1; }}
@@ -60,13 +60,15 @@ def css(size_pct: int, contrast: bool) -> str:
     .stp.now .dot {{ background:#0F766E; box-shadow:0 0 0 4px #B7DAD4; }}
     .stp.now .lab {{ color:#0F172A; }}
     .stp.done .dot {{ background:#B7DAD4; }}
-    @media (max-width: 640px) {{ .stp .lab {{ display:none; }} .stp.now .lab {{ display:inline; }} }}
+    [data-testid="stHorizontalBlock"]:not([class*="st-key-"]) {{ flex-wrap:wrap !important; }}
+    [data-testid="stHorizontalBlock"]:not([class*="st-key-"]) > [data-testid="stColumn"] {{ min-width:calc(100% - 1rem) !important; flex:1 1 calc(100% - 1rem) !important; }}
+    @media all {{ .stp .lab {{ display:none; }} .stp.now .lab {{ display:inline; }} }}
     .stats {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; margin:.4rem 0 .8rem 0; }}
     .stat {{ background:linear-gradient(135deg,#F3F4F6,#fff); border:1px solid #D1D5DB; border-radius:18px; padding:.7rem 1rem; text-align:center; }}
     .stat b {{ display:block; font-size:2.1rem; line-height:1.1; color:#0F766E; }}
     .stat span {{ font-size:.92rem; color:#334155; }}
     .help {{ background:#FFFBEB; border:2px solid #F59E0B; border-radius:18px; padding:.8rem 1.2rem; margin:.6rem 0; color:#0F172A; }}
-    @media (max-width: 640px) {{ .stats {{ grid-template-columns:repeat(2,1fr); }} }}
+    @media all {{ .stats {{ grid-template-columns:repeat(2,1fr); }} }}
     .chip {{ display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4);
              border-radius:999px; padding:.2rem .75rem; margin:0 .4rem .3rem 0; font-size:.9rem; }}
     .card {{ background:#fff; border:1px solid #E5E7EB; border-radius:18px; padding:1rem 1.2rem; margin:.5rem 0;
@@ -92,7 +94,7 @@ def css(size_pct: int, contrast: bool) -> str:
     .stTabs [data-testid="stTab"] {{ flex:1; height:auto; padding:.45rem .1rem .55rem .1rem; }}
     .stTabs [data-testid="stTab"] p {{ white-space:pre-line; text-align:center; font-size:.9rem; font-weight:600; line-height:1.25; }}
     .stTabs [data-testid="stTab"] p::first-line {{ font-size:1.7rem; line-height:1.4; }}
-    @media (max-width: 640px) {{ .stTabs [role="tablist"] {{ padding-left:3.6rem; }} .stTabs [data-testid="stTab"] p {{ font-size:.78rem; }} .hero h1 {{ font-size:1.7rem; }} .hero {{ padding:1.1rem; }} }}
+    @media all {{ .stTabs [role="tablist"] {{ padding-left:3.6rem; }} .stTabs [data-testid="stTab"] p {{ font-size:.78rem; }} .hero h1 {{ font-size:1.7rem; }} .hero {{ padding:1.1rem; }} }}
     """
     if contrast:
         base += """

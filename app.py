@@ -14,6 +14,7 @@ import maps
 import printable
 import search
 import trials
+import understand
 import ui
 from i18n import AIFA_URL, MINISTRY_URL, tr, trl
 
@@ -37,10 +38,14 @@ ss.setdefault("t_age", "any")
 ss.setdefault("city", "")
 ss.setdefault("q", "")
 ss.setdefault("step", 0)
+ss.setdefault("intent", "")
+ss.setdefault("ix_miss", False)
 
 
 def go_step(n: int) -> None:
     ss["step"] = n
+    if n < 3:
+        ss.pop("ix", None)
 
 
 def cur_aud() -> str:
@@ -115,6 +120,23 @@ def w_area(name, label, **kw):
     return st.text_area(label, value=ss[name], key=_wk(name), on_change=_sync(name), **kw)
 
 
+def apply_intent() -> None:
+    q = str(val("intent")).strip()
+    r = understand.parse(q) if q else {"burdens": []}
+    if not r["burdens"]:
+        ss["ix_miss"] = True
+        return
+    ss["ix_miss"] = False
+    if r["aud"]:
+        canon_set("aud", r["aud"])
+        on_aud()
+    if r["stage"]:
+        canon_set("j_stage", r["stage"])
+    canon_set("j_burdens", r["burdens"])
+    ss["ix"] = {"q": q, "stage": bool(r["stage"])}
+    ss["step"] = 3
+
+
 lang: str = ss["lang_choice"]
 L = lambda key, **kw: tr(lang, key, **kw)  # noqa: E731
 st.markdown(ui.css(SIZES[ss["size_choice"]], ss["contrast"]), unsafe_allow_html=True)
@@ -183,6 +205,16 @@ def render_journey() -> None:
         sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
 
         if step == 0:
+            st.markdown(f'<div class="help" style="background:#F0FDFA;border-color:#0F766E"><b>💬 {ui.esc(L("ix_h"))}</b><br>{ui.esc(L("ix_p"))}</div>',
+                        unsafe_allow_html=True)
+            w_text("intent", L("ix_label"), placeholder=L("ix_ph"))
+            iex = trl(lang, "ix_ex")
+            for col, ex in zip(st.columns(len(iex)), iex):
+                col.button(ex, key=f"ixex_{lang}_{iex.index(ex)}", on_click=canon_set, args=("intent", ex), width="stretch")
+            st.button("✨ " + L("ix_btn"), key=f"ix_go_{lang}", type="primary", on_click=apply_intent)
+            if ss.get("ix_miss"):
+                st.info(L("ix_miss"))
+            st.markdown(f"**{L('ix_or')}**")
             st.markdown(f"#### {L('aud_h')}")
             st.caption(L("aud_sub"))
             w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
@@ -209,6 +241,12 @@ def render_journey() -> None:
             if not sel:
                 st.info(L("j_burden_none"))
             else:
+                if ss.get("ix"):
+                    with st.chat_message("user"):
+                        st.write(ss["ix"]["q"])
+                    with st.chat_message("assistant"):
+                        st.write(L("ix_done", prof=jc.AUD[cur_aud()]["name"][lang], stage=(", " + jc.STAGE[ss["j_stage"]]["name"][lang].lower()) if ss["ix"].get("stage") else "",
+                                   burdens=", ".join(jc.BURDEN[b]["name"][lang].lower() for b in sel)))
                 stg = jc.STAGE[ss["j_stage"]]
                 st.markdown(f"#### {L('j_plan_h')}")
                 marks: dict[int, list[str]] = {}

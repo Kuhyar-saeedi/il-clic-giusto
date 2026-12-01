@@ -193,3 +193,27 @@ def test_large_print_plan_is_bigger():
     small = printable.plan_html("it", "x", [], [], [], [])
     big = printable.plan_html("it", "x", [], [], [], [], big=True)
     assert "21px" in big and "21px" not in small
+
+
+def test_intent_box_builds_the_plan():
+    at = fresh()
+    at.text_input(W(at, "intent")).set_value("Ho 72 anni, sono solo e non capisco le carte").run()
+    click(at, "Crea il mio piano")
+    assert not at.exception
+    assert at.session_state["step"] == 3 and at.session_state["aud"] == "senior"
+    assert set(at.session_state["j_burdens"]) >= {"docs", "support", "understand"}
+    assert at.radio(key=W(at, "size_choice")).value == 2  # senior profile still enlarges the text
+    assert len(at.chat_message) == 2 and "google.com/maps/search" in blob(at)
+    click(at, "Indietro")
+    assert at.session_state["step"] == 2 and len(at.chat_message) == 0
+
+
+def test_intent_box_unrecognised_stays_on_step_one_and_en_works():
+    at = fresh()
+    at.text_input(W(at, "intent")).set_value("xyzzy").run()
+    click(at, "Crea il mio piano")
+    assert at.session_state["step"] == 0 and any("Non ho riconosciuto" in i.value for i in at.info)
+    at.radio("lang_choice").set_value("en").run()
+    at.text_input(W(at, "intent")).set_value("My father has been in treatment for years, the paperwork is exhausting").run()
+    click(at, "Create my plan")
+    assert not at.exception and at.session_state["step"] == 3 and at.session_state["j_stage"] == "ongoing"

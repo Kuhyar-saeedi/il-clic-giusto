@@ -133,3 +133,17 @@ def test_search_no_drug_suggestions_and_ask_ids_valid():
     for lang in ("it", "en"):
         for d in search.build_docs(lang):
             assert all(a in jc.WHO for a in d["ask"])
+
+
+def test_understand_parses_plain_language():
+    import understand as u
+    r = u.parse("mia madre è anziana, vive lontano e non sappiamo come pagare i viaggi")
+    assert set(r["burdens"]) == {"cost", "travel"} and r["aud"] == "family"
+    r = u.parse("ho 72 anni, sono solo e non capisco le carte")
+    assert r["aud"] == "senior" and {"support", "docs", "understand"} <= set(r["burdens"])
+    r = u.parse("I am a student, starting treatment, I can't afford the train")
+    assert r["aud"] == "young" and r["stage"] == "start" and {"cost", "travel"} <= set(r["burdens"])
+    assert u.parse("sto per iniziare la terapia, devo organizzare le visite")["burdens"] == ["plan"]
+    assert u.parse("ciao")["burdens"] == [] and u.parse("")["burdens"] == []
+    # never suggests anything medical: output is only plan-choice keys
+    assert set(u.parse("dolore al petto")) == {"burdens", "aud", "stage"}

@@ -321,8 +321,9 @@ def render_plan() -> None:
     if step == 0:
         st.markdown(f"#### {L('aud_h')}")
         st.caption(L("aud_sub"))
-        w_choice("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, label_visibility="collapsed",
-                fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
+        with st.container(key="grp_aud"):
+            w_choice("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, label_visibility="collapsed",
+                     fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
         st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
         with st.expander("✨ " + L("ix_h")):
             st.write(L("ix_p"))
@@ -339,12 +340,14 @@ def render_plan() -> None:
         st.caption(L("city_help"))
     elif step == 2:
         st.markdown(f"#### {L('j_stage_h')}")
-        w_choice("j_stage", L("j_stage_h"), jc.STAGES, label_visibility="collapsed",
-                fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
+        with st.container(key="grp_stage"):
+            w_choice("j_stage", L("j_stage_h"), jc.STAGES, label_visibility="collapsed",
+                     fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
     elif step == 3:
         st.markdown(f"#### {L('j_burden_h')}")
-        w_pills("j_burdens", L("j_burden_h"), jc.BURDENS, label_visibility="collapsed",
-                fmt=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
+        with st.container(key="grp_burden"):
+            w_pills("j_burdens", L("j_burden_h"), jc.BURDENS, label_visibility="collapsed",
+                    fmt=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
         st.caption(L("j_privacy"))
         sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
         if not sel:

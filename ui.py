@@ -20,7 +20,7 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding: 5.6rem 1rem 7.5rem 1rem; max-width: 100%; }}
+    .block-container {{ padding: 5.6rem 1rem 10rem 1rem; max-width: 100%; }}
     [data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stStatusWidget"],
     [data-testid="manage-app-button"], [class*="viewerBadge"], [class*="StyledViewerBadge"], #MainMenu, footer {{ display:none !important; }}
     .stTabs [role="tablist"] {{ position:fixed; top:0; left:0; right:0; z-index:1000; background:#fff; padding:.35rem .6rem 0 4.4rem;
@@ -32,18 +32,21 @@ def css(size_pct: int, contrast: bool) -> str:
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
     .compact {{ color:#0F766E; font-size:1.05rem; padding:.2rem 0 .4rem 0; }}
     .st-key-menu {{ position:fixed; top:.9rem; left:.7rem; z-index:1000002; width:auto; }}
-    .st-key-menu button {{ border-radius:999px; font-size:1.4rem; min-height:2.6rem; padding:0 .9rem; background:#fff; border:1px solid #B7DAD4; }}
-    .st-key-stepnav {{ position:fixed; bottom:.9rem; left:50%; transform:translateX(-50%); z-index:1000; width:min(94vw,560px);
-                      background:#fff; border:1px solid #B7DAD4; border-radius:22px; padding:.5rem; gap:.5rem; flex-wrap:nowrap;
+    .st-key-menu button {{ border-radius:999px; font-size:1.4rem; min-height:2.6rem; padding:0 .9rem; background:#fff; border:1px solid #D1D5DB; }}
+    .st-key-stepnav {{ position:fixed; bottom:3.8rem; left:50%; transform:translateX(-50%); z-index:1000; width:min(94vw,560px);
+                      background:#fff; border:1px solid #D1D5DB; border-radius:22px; padding:.5rem; gap:.5rem; flex-wrap:nowrap;
                       box-shadow:0 8px 28px rgba(15,118,110,.28); }}
     .st-key-stepnav > div {{ flex:1; }}
     .st-key-stepnav button {{ width:100%; min-height:3.4rem; font-size:1.1rem; border-radius:16px; }}
-    .st-key-bottomnav {{ position:fixed; bottom:.9rem; left:50%; transform:translateX(-50%); z-index:1000; width:auto; max-width:96vw;
-                        background:#fff !important; isolation:isolate; border:1px solid #B7DAD4; border-radius:999px; padding:.4rem .5rem;
+    .st-key-bottomnav {{ position:fixed; bottom:3.8rem; left:50%; transform:translateX(-50%); z-index:1000; width:auto; max-width:96vw;
+                        background:#fff !important; isolation:isolate; border:1px solid #D1D5DB; border-radius:999px; padding:.4rem .5rem;
                         box-shadow:0 8px 28px rgba(15,118,110,.28); flex-wrap:nowrap; gap:.3rem; }}
     .st-key-bottomnav button {{ border-radius:999px; min-height:3.2rem; font-size:1.5rem; padding:0 .9rem; border:none; background:transparent; }}
     .st-key-bottomnav button[kind="primary"] {{ background:#0F766E; color:#fff; font-size:1rem; font-weight:700; }}
-    [data-testid="stButtonGroup"] button {{ font-size:1.1rem; padding:.9rem 1.3rem; border-radius:14px; border:2px solid #B7DAD4 !important; background:#fff; }}
+    [class*="st-key-grp_"], [class*="st-key-grp_"] [data-testid="stElementContainer"], [class*="st-key-grp_"] [data-testid="stButtonGroup"], [class*="st-key-grp_"] [data-testid="stButtonGroup"] > div {{ width:100% !important; max-width:100% !important; gap:.6rem; }}
+    .st-key-grp_aud button {{ width:calc(50% - .3rem) !important; max-width:none !important; justify-content:center; }}
+    .st-key-grp_stage button, .st-key-grp_burden button {{ width:100% !important; max-width:none !important; justify-content:center; }}
+    [data-testid="stButtonGroup"] button {{ font-size:1.1rem; padding:.9rem 1.3rem; border-radius:14px; border:2px solid #D1D5DB !important; background:#fff; }}
     [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[aria-checked="true"] {{ background:#0F766E !important; color:#fff !important; border-color:#0F766E !important; font-weight:700; }}
     [data-testid="stButtonGroup"] button[aria-pressed="true"] *, [data-testid="stButtonGroup"] button[aria-checked="true"] * {{ color:#fff !important; }}
     .stepper {{ display:flex; align-items:center; gap:.4rem; margin:.2rem 0 1rem 0; }}
@@ -57,29 +60,29 @@ def css(size_pct: int, contrast: bool) -> str:
     .stp.done .dot {{ background:#B7DAD4; }}
     @media (max-width: 640px) {{ .stp .lab {{ display:none; }} .stp.now .lab {{ display:inline; }} }}
     .stats {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; margin:.4rem 0 .8rem 0; }}
-    .stat {{ background:linear-gradient(135deg,#F0FDFA,#fff); border:1px solid #B7DAD4; border-radius:18px; padding:.7rem 1rem; text-align:center; }}
+    .stat {{ background:linear-gradient(135deg,#F3F4F6,#fff); border:1px solid #D1D5DB; border-radius:18px; padding:.7rem 1rem; text-align:center; }}
     .stat b {{ display:block; font-size:2.1rem; line-height:1.1; color:#0F766E; }}
     .stat span {{ font-size:.92rem; color:#334155; }}
     .help {{ background:#FFFBEB; border:2px solid #F59E0B; border-radius:18px; padding:.8rem 1.2rem; margin:.6rem 0; color:#0F172A; }}
     @media (max-width: 640px) {{ .stats {{ grid-template-columns:repeat(2,1fr); }} }}
     .chip {{ display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4);
              border-radius:999px; padding:.2rem .75rem; margin:0 .4rem .3rem 0; font-size:.9rem; }}
-    .card {{ background:#fff; border:1px solid #D7E3E1; border-radius:18px; padding:1rem 1.2rem; margin:.5rem 0;
+    .card {{ background:#fff; border:1px solid #E5E7EB; border-radius:18px; padding:1rem 1.2rem; margin:.5rem 0;
              box-shadow: 0 1px 3px rgba(15,118,110,.08); color:#0F172A; }}
     .card h4 {{ margin:.1rem 0 .4rem 0; font-size:1.05rem; color:#0F172A; }}
     .verdict {{ border-radius:20px; padding:1rem 1.3rem; border:3px solid; margin:.3rem 0 .6rem 0; }}
     .verdict .vt {{ font-size:1.5rem; font-weight:800; margin:0; }}
     .verdict .vb {{ font-size:1.05rem; margin:.25rem 0 0 0; color:#0F172A; }}
-    .sig {{ display:flex; gap:.7rem; align-items:flex-start; padding:.55rem .1rem; border-bottom:1px dashed #D7E3E1; }}
+    .sig {{ display:flex; gap:.7rem; align-items:flex-start; padding:.55rem .1rem; border-bottom:1px dashed #E5E7EB; }}
     .sig:last-child {{ border-bottom:none; }}
     .sig .ic {{ font-size:1.4rem; line-height:1.2; }}
     .sig .tt {{ font-weight:700; color:#0F172A; }}
     .sig .sn {{ font-family: ui-monospace, Menlo, Consolas, monospace; background:#F1F5F9; color:#0F172A;
                padding:0 .35rem; border-radius:6px; font-size:.85rem; }}
     .pill {{ display:inline-block; border-radius:999px; padding:.15rem .7rem; margin:.15rem .25rem .15rem 0;
-             background:#E6F4F1; color:#0B4F49; border:1px solid #B7DAD4; font-size:.9rem; }}
+             background:#E5E7EB; color:#0B4F49; border:1px solid #D1D5DB; font-size:.9rem; }}
     a.pill {{ text-decoration:none; color:#0B4F49 !important; }}
-    a.pill:hover {{ background:#CFE9E4; border-color:#0F766E; }}
+    a.pill:hover {{ background:#D1D5DB; border-color:#0F766E; }}
     .scene {{ background:#F8FAFC; border:2px solid #CBD5E1; border-radius:18px; padding:1rem 1.2rem; font-size:1.1rem; color:#0F172A; }}
     .footer {{ color:#475569; font-size:.85rem; margin-top:1.5rem; border-top:1px solid #D7E3E1; padding-top:.8rem; }}
     .stButton>button {{ border-radius:14px; font-weight:600; min-height:2.8rem; }}

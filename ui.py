@@ -20,10 +20,10 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding: 5.6rem 1rem 10rem 1rem; max-width: 100%; }}
+    .block-container {{ padding: 5.6rem 1rem 10rem 1rem; max-width: 600px !important; margin-left:auto; margin-right:auto; }}
     [data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stStatusWidget"],
     [data-testid="manage-app-button"], [class*="viewerBadge"], [class*="StyledViewerBadge"], #MainMenu, footer {{ display:none !important; }}
-    .stTabs [role="tablist"] {{ position:fixed; top:0; left:0; right:0; z-index:1000; background:#fff; padding:.35rem .6rem 0 4.4rem;
+    .stTabs [role="tablist"] {{ position:fixed; top:0; left:50%; transform:translateX(-50%); width:min(100%,600px); box-sizing:border-box; z-index:1000; background:#fff; padding:.35rem .6rem 0 4.4rem;
                               box-shadow:0 2px 12px rgba(15,118,110,.18); }}
     .hero {{ background: linear-gradient(135deg,#0F766E 0%,#0E7490 55%,#1D4ED8 100%); color:#fff;
              border-radius: 24px; padding: 1.6rem 1.8rem; margin-bottom: .8rem; }}
@@ -31,7 +31,7 @@ def css(size_pct: int, contrast: bool) -> str:
     .hero h1 {{ color:#fff; font-size: 2.2rem; line-height:1.15; margin:.25rem 0 .5rem 0; padding:0; }}
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
     .compact {{ color:#0F766E; font-size:1.05rem; padding:.2rem 0 .4rem 0; }}
-    .st-key-menu {{ position:fixed; top:.9rem; left:.7rem; z-index:1000002; width:auto; }}
+    .st-key-menu {{ position:fixed; top:.9rem; left:max(.7rem, calc(50% - 300px + .7rem)); z-index:1000002; width:auto; }}
     .st-key-menu button {{ border-radius:999px; font-size:1.4rem; min-height:2.6rem; padding:0 .9rem; background:#fff; border:1px solid #D1D5DB; }}
     .st-key-stepnav {{ position:fixed; bottom:3.8rem; left:50%; transform:translateX(-50%); z-index:1000; width:min(94vw,560px);
                       background:#fff; border:1px solid #D1D5DB; border-radius:22px; padding:.5rem; gap:.5rem; flex-wrap:nowrap;

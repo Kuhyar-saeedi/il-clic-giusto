@@ -5,6 +5,8 @@ Educational prototype. No personal data is asked or stored. Official sources onl
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import streamlit as st
 
 import journey_content as jc
@@ -204,6 +206,10 @@ def render_journey() -> None:
             stg = jc.STAGE[ss["j_stage"]]
             st.markdown(f"#### {L('j_plan_h')}")
             st.caption("📍 " + L("map_hint"))
+            n_who = len({w for b in sel for w in jc.BURDEN[b]["ask"]})
+            n_steps = sum(len(jc.BURDEN[b]["steps"][lang]) for b in sel)
+            st.markdown(ui.stats([(str(len(sel)), L("stat_burdens")), (str(n_who), L("stat_who")),
+                                  (str(len(sel)), L("stat_q")), (str(n_steps), L("stat_steps"))]), unsafe_allow_html=True)
             st.markdown(f'<div class="card" style="border:3px solid #0F766E">🩺 <b>{ui.esc(L("j_doctor_hub"))}</b></div>',
                         unsafe_allow_html=True)
             st.markdown(ui.bullet_card(f"{stg['icon']} {L('j_stage_note_h')}", [stg["extra"][lang]]), unsafe_allow_html=True)
@@ -219,10 +225,21 @@ def render_journey() -> None:
 
             plan_b = [{"icon": jc.BURDEN[b]["icon"], "name": jc.BURDEN[b]["name"][lang], "steps": jc.BURDEN[b]["steps"][lang],
                        "ask": L("j_ask") + ": " + ", ".join(jc.WHO[w][lang] for w in jc.BURDEN[b]["ask"])} for b in sel]
-            st.download_button(L("j_print_btn"),
+            d1, d2 = st.columns(2)
+            d1.download_button(L("j_print_btn"),
                                printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang]),
-                               file_name=f"piano-{lang}.html", mime="text/html", key="dl_plan")
+                               file_name=f"piano-{lang}.html", mime="text/html", key="dl_plan", width="stretch")
+            d2.download_button(L("big_btn"),
+                               printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang], big=True),
+                               file_name=f"piano-grande-{lang}.html", mime="text/html", key="dl_plan_big", width="stretch")
             st.caption(L("j_print_help"))
+            share = "\n".join([f"🧭 {L('share_intro')} – {stg['name'][lang]}"] +
+                               [f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}: {jc.BURDEN[b]['q'][lang]}" for b in sel] +
+                               ["🩺 " + L("j_doctor_hub")])
+            st.markdown(f'<div class="help"><b>🤝 {ui.esc(L("help_h"))}</b><br>{ui.esc(L("help_p"))}</div>', unsafe_allow_html=True)
+            h1, h2, _ = st.columns([1, 1, 2])
+            h1.link_button("💬 " + L("share_wa"), "https://wa.me/?text=" + quote(share), width="stretch", key="sh_wa")
+            h2.link_button("✉️ " + L("share_mail"), f"mailto:?subject={quote(L('share_intro'))}&body={quote(share)}", width="stretch", key="sh_mail")
             if ss["read_on"]:
                 spoken = " ".join([stg["name"][lang] + "."] + [jc.BURDEN[b]["name"][lang] + ". " + jc.BURDEN[b]["steps"][lang][0] for b in sel])
                 ui.read_aloud(spoken, lang, L("read_btn"), L("read_stop"), key="plan")
@@ -256,7 +273,7 @@ def render_journey() -> None:
         st.markdown(f"##### {L('t_path_h')}")
         cols = st.columns(len(jc.PATH))
         for col, p in zip(cols, jc.PATH):
-            col.markdown(f'<div class="card" style="min-height:9.5rem"><div style="font-size:1.6rem">{p["icon"]}</div>'
+            col.markdown(f'<div class="card" style="min-height:11.5rem"><div style="font-size:1.6rem">{p["icon"]}</div>'
                          f'<h4>{ui.esc(p["t"][lang])}</h4><div>{ui.esc(p["d"][lang])}</div></div>', unsafe_allow_html=True)
         r1, r2 = st.columns(2, gap="medium")
         r1.markdown(ui.bullet_card("🛡️ " + L("t_rights_h"), jc.RIGHTS[lang]), unsafe_allow_html=True)
@@ -334,7 +351,9 @@ def render_journey() -> None:
     # ------------------------------------------------------------ how it works
     with t_how:
         st.subheader(L("how_j_h"))
-        st.markdown(ui.bullet_card("⚙️ " + L("how_j_h"), trl(lang, "how_j")), unsafe_allow_html=True)
+        h_a, h_b = st.columns(2, gap="medium")
+        h_a.markdown(ui.bullet_card("⚙️ " + L("how_j_h"), trl(lang, "how_j")), unsafe_allow_html=True)
+        h_b.markdown(ui.bullet_card("🚀 " + L("scale_j_h"), trl(lang, "scale_j")), unsafe_allow_html=True)
         st.caption("ℹ️ " + L("j_disc"))
 
 

@@ -142,3 +142,20 @@ def test_search_example_button_fills_query():
     at = fresh()
     click(at, "placebo")
     assert not at.exception and at.session_state["q"].lower().startswith("cos")
+
+
+def test_stats_share_and_large_print():
+    at = fresh()
+    b = blob(at)
+    assert 'class="stats"' in b and "help" in b
+    assert any("grandi" in x.proto.label.lower() for x in at.get("download_button"))
+    urls = [getattr(x, "url", "") or "" for x in at.get("link_button")]
+    assert any(u.startswith("https://wa.me/?text=") for u in urls)
+    assert any(u.startswith("mailto:") for u in urls)
+
+
+def test_large_print_plan_is_bigger():
+    import printable
+    small = printable.plan_html("it", "x", [], [], [], [])
+    big = printable.plan_html("it", "x", [], [], [], [], big=True)
+    assert "21px" in big and "21px" not in small

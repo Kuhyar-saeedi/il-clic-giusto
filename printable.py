@@ -6,7 +6,7 @@ import html
 from i18n import tr
 
 
-def plan_html(lang: str, stage_name: str, burdens: list[dict], questions: list[str], bring: list[str], tips: list[str]) -> str:
+def plan_html(lang: str, stage_name: str, burdens: list[dict], questions: list[str], bring: list[str], tips: list[str], big: bool = False) -> str:
     """One-page personal plan. Contains only what the person picked; nothing is stored."""
     e = html.escape
     cards = ""
@@ -21,10 +21,10 @@ def plan_html(lang: str, stage_name: str, burdens: list[dict], questions: list[s
 <html lang="{lang}"><head><meta charset="utf-8"><title>{e(tr(lang, 'jp_title'))}</title>
 <style>
  @page {{ size: A4; margin: 14mm; }}
- body {{ font-family: Arial, Helvetica, sans-serif; color:#0F172A; font-size:14px; line-height:1.4; }}
- h1 {{ color:#0F766E; margin:0; font-size:25px; }} .sub {{ color:#475569; margin:0 0 8px 0; }}
- h2 {{ font-size:16px; margin:12px 0 3px 0; border-bottom:2px solid #0F766E; padding-bottom:2px; }}
- h3 {{ margin:0 0 2px 0; font-size:14px; }} ul {{ margin:2px 0 2px 18px; padding:0; }} li {{ margin:2px 0; }}
+ body {{ font-family: Arial, Helvetica, sans-serif; color:#0F172A; font-size:{'21px' if big else '14px'}; line-height:{'1.5' if big else '1.4'}; }}
+ h1 {{ color:#0F766E; margin:0; font-size:{'34px' if big else '25px'}; }} .sub {{ color:#475569; margin:0 0 8px 0; }}
+ h2 {{ font-size:{'24px' if big else '16px'}; margin:12px 0 3px 0; border-bottom:2px solid #0F766E; padding-bottom:2px; }}
+ h3 {{ margin:0 0 2px 0; font-size:{'22px' if big else '14px'}; }} ul {{ margin:2px 0 2px 18px; padding:0; }} li {{ margin:2px 0; }}
  .b {{ border:1px solid #CBD5E1; border-radius:8px; padding:6px 10px; margin:6px 0; break-inside:avoid; }}
  .ask {{ color:#0F766E; font-weight:700; margin:2px 0 0 0; }}
  .notes {{ border:1px dashed #94A3B8; height:70px; border-radius:8px; margin-top:4px; }}

@@ -20,12 +20,18 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding: 1.2rem 3rem 2rem 3rem; max-width: 100%; }}
+    .block-container {{ padding: 3.6rem 3rem 2rem 3rem; max-width: 100%; }}
     .hero {{ background: linear-gradient(135deg,#0F766E 0%,#0E7490 55%,#1D4ED8 100%); color:#fff;
              border-radius: 24px; padding: 1.6rem 1.8rem; margin-bottom: .8rem; }}
     .hero .brand {{ font-weight: 700; letter-spacing:.02em; opacity:.95; font-size:1rem; }}
     .hero h1 {{ color:#fff; font-size: 2.2rem; line-height:1.15; margin:.25rem 0 .5rem 0; padding:0; }}
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
+    .stats {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; margin:.4rem 0 .8rem 0; }}
+    .stat {{ background:linear-gradient(135deg,#F0FDFA,#fff); border:1px solid #B7DAD4; border-radius:18px; padding:.7rem 1rem; text-align:center; }}
+    .stat b {{ display:block; font-size:2.1rem; line-height:1.1; color:#0F766E; }}
+    .stat span {{ font-size:.92rem; color:#334155; }}
+    .help {{ background:#FFFBEB; border:2px solid #F59E0B; border-radius:18px; padding:.8rem 1.2rem; margin:.6rem 0; color:#0F172A; }}
+    @media (max-width: 640px) {{ .stats {{ grid-template-columns:repeat(2,1fr); }} }}
     .chip {{ display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4);
              border-radius:999px; padding:.2rem .75rem; margin:0 .4rem .3rem 0; font-size:.9rem; }}
     .card {{ background:#fff; border:1px solid #D7E3E1; border-radius:18px; padding:1rem 1.2rem; margin:.5rem 0;
@@ -58,11 +64,17 @@ def css(size_pct: int, contrast: bool) -> str:
         .hero { background:#000 !important; border:3px solid #000; }
         .hero, .hero p, .hero h1, .hero .brand, .hero .chip { color:#fff !important; }
         .chip { background:#000 !important; border-color:#fff !important; }
-        .pill { background:#fff !important; color:#000 !important; border:2px solid #000 !important; }
+        .pill, a.pill { background:#fff !important; color:#000 !important; border:2px solid #000 !important; }
+        .stat, .help { background:#fff !important; border:3px solid #000 !important; }
+        .stat b, .stat span { color:#000 !important; }
         .stButton>button { border:3px solid #000 !important; background:#FFE600 !important; color:#000 !important; }
         a { color:#0000EE !important; text-decoration:underline !important; }
         """
     return f"<style>{base}</style>"
+
+
+def stats(items: list[tuple[str, str]]) -> str:
+    return '<div class="stats">' + "".join(f'<div class="stat"><b>{esc(n)}</b><span>{esc(l)}</span></div>' for n, l in items) + "</div>"
 
 
 def hero(title: str, brand: str, headline: str, text: str, chips: list[str]) -> str:

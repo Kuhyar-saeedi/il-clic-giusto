@@ -13,7 +13,8 @@ Bilingual (Italian / English) web app that makes the path from an approved treat
 3. **Help and savings.** What to ask about: co-payment exemptions, treatment closer to home, remote visits and renewals, travel and lodging help, carer leave, deductible expenses, what a study covers; links to official sources (AIFA, ClinicalTrials.gov, EU CTIS, EUPATI, Ministry of Health).
 
 4. **Ask (Chiedi).** A free-text box that finds the best-matching existing card (BM25 ranking with an Italian/English synonym table). It is *retrieval-only*: it never generates text, so every answer is a human-written card shown unchanged, with its section and who to ask.
-5. **Maps everywhere.** Every *who to ask* opens Google Maps on the nearest such place (care centre, ASL/URP, pharmacy, patronato, patient association); each real study site gets *Map* and *Route* links. Plain URLs, no API key; an optional city only goes into the link the person chooses to open.
+5. **"With someone's help" mode.** A stats strip summarises the plan; the plan can be printed in large type or sent by WhatsApp/email, so a relative, friend or doctor can fill it in for someone who cannot use the app.
+6. **Maps everywhere.** Every *who to ask* opens Google Maps on the nearest such place (care centre, ASL/URP, pharmacy, patronato, patient association); each real study site gets *Map* and *Route* links. Plain URLs, no API key; an optional city only goes into the link the person chooses to open.
 
 ## Who it is for
 | Profile | What changes |

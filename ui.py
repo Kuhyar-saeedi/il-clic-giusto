@@ -44,7 +44,9 @@ def css(size_pct: int, contrast: bool) -> str:
     .st-key-bottomnav button {{ border-radius:999px; min-height:3.2rem; font-size:1.5rem; padding:0 .9rem; border:none; background:transparent; }}
     .st-key-bottomnav button[kind="primary"] {{ background:#0F766E; color:#fff; font-size:1rem; font-weight:700; }}
     [class*="st-key-grp_"], [class*="st-key-grp_"] [data-testid="stElementContainer"], [class*="st-key-grp_"] [data-testid="stButtonGroup"], [class*="st-key-grp_"] [data-testid="stButtonGroup"] > div {{ width:100% !important; max-width:100% !important; gap:.6rem; }}
-    .st-key-grp_aud button {{ width:calc(50% - .3rem) !important; max-width:none !important; justify-content:center; }}
+    .st-key-grp_aud button {{ min-height:4.6rem; font-size:1.2rem; width:calc(50% - .3rem) !important; max-width:none !important; justify-content:center; }}
+    .st-key-grp_stage button {{ min-height:4.6rem; font-size:1.2rem; }}
+    .st-key-grp_burden button {{ min-height:3.9rem; font-size:1.15rem; }}
     .st-key-grp_stage button, .st-key-grp_burden button {{ width:100% !important; max-width:none !important; justify-content:center; }}
     [data-testid="stButtonGroup"] button {{ font-size:1.1rem; padding:.9rem 1.3rem; border-radius:14px; border:2px solid #D1D5DB !important; background:#fff; }}
     [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[aria-checked="true"] {{ background:#0F766E !important; color:#fff !important; border-color:#0F766E !important; font-weight:700; }}

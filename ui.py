@@ -74,7 +74,10 @@ def css(size_pct: int, contrast: bool) -> str:
     .scene {{ background:#F8FAFC; border:2px solid #CBD5E1; border-radius:18px; padding:1rem 1.2rem; font-size:1.1rem; color:#0F172A; }}
     .footer {{ color:#475569; font-size:.85rem; margin-top:1.5rem; border-top:1px solid #D7E3E1; padding-top:.8rem; }}
     .stButton>button {{ border-radius:14px; font-weight:600; min-height:2.8rem; }}
-    .stTabs [data-baseweb="tab"] {{ font-size:1.05rem; font-weight:600; }}
+    .stTabs [role="tablist"] {{ justify-content:space-around; gap:0; }}
+    .stTabs [data-testid="stTab"] {{ flex:1; height:auto; padding:.45rem .1rem .55rem .1rem; }}
+    .stTabs [data-testid="stTab"] p {{ white-space:pre-line; text-align:center; font-size:.9rem; font-weight:600; line-height:1.25; }}
+    .stTabs [data-testid="stTab"] p::first-line {{ font-size:1.7rem; line-height:1.4; }}
     @media (max-width: 640px) {{ .hero h1 {{ font-size:1.7rem; }} .hero {{ padding:1.1rem; }} }}
     """
     if contrast:

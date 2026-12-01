@@ -168,11 +168,7 @@ with st.container(key="menu"):
         w_toggle("contrast", L("tb_contrast"))
         w_toggle("read_on", L("tb_read"))
 
-if int(ss.get("step", 0)) == 0:
-    st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_j_h"), L("hero_j_p"),
-                        [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
-else:
-    st.markdown(ui.compact(L("app_title"), L("app_sub")), unsafe_allow_html=True)
+st.markdown(ui.compact(L("app_title"), L("app_sub")), unsafe_allow_html=True)
 
 
 def who_pills(ids: list[str]) -> str:
@@ -355,7 +351,11 @@ def render_plan() -> None:
 
 
 def render_journey() -> None:
-    t_plan, t_ask, t_tr, t_aid, t_how = st.tabs([L("tab_j_plan"), L("tab_search"), L("tab_j_trials"), L("tab_j_aid"), L("tab_how")])
+    def tab_label(key: str) -> str:  # icon on the first line, short name under it
+        icon, name = L(key).split(" ", 1)
+        return f"{icon}\n{name}"
+
+    t_plan, t_ask, t_tr, t_aid, t_how = st.tabs([tab_label(k) for k in ("tab_j_plan", "tab_search", "tab_j_trials", "tab_j_aid", "tab_how")])
 
     # ------------------------------------------------------------ my path
     with t_plan:
@@ -466,6 +466,8 @@ def render_journey() -> None:
 
     # ------------------------------------------------------------ how it works
     with t_how:
+        st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_j_h"), L("hero_j_p"),
+                            [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
         st.subheader(L("how_j_h"))
         h_a, h_b = st.columns(2, gap="medium")
         h_a.markdown(ui.bullet_card("⚙️ " + L("how_j_h"), trl(lang, "how_j")), unsafe_allow_html=True)

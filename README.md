@@ -48,4 +48,4 @@ Connect regional services and URP offices for up-to-date information; versions f
 The earlier Challenge 02 prototype (safe online medicines) is kept on the branch `challenge-02-safe-medicines`.
 
 ## Licence
-PolyForm Noncommercial 1.0.0
+MIT

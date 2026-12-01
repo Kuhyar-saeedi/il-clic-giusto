@@ -1,46 +1,21 @@
-"""Il clic giusto / The Right Click – Team 14, Beautiful Hack 2026 (Challenge 02).
+"""Ultimo Miglio / Last Mile – Team 14, Beautiful Hack 2026 (Challenge 01).
 
 Run:  streamlit run app.py
-Educational prototype. No data stored. All shops/sites in the sample list are simulated.
+Educational prototype. No personal data is asked or stored. Official sources only.
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import streamlit as st
 
-import content
 import journey_content as jc
 import printable
 import trials
 import ui
-from i18n import AIFA_URL, MINISTRY_URL, POLIZIA_URL, SIGNAL_TXT, tr, trl
-from model import RiskModel
-from registry import load_registry, lookup
-from scoring import assess
+from i18n import AIFA_URL, MINISTRY_URL, tr, trl
 
-ROOT = Path(__file__).parent
 SIZES = [100, 115, 130]
 
-st.set_page_config(page_title="Il clic giusto · The Right Click", page_icon="🛡️", layout="wide")
-
-
-@st.cache_resource(show_spinner=False)
-def get_model() -> RiskModel:
-    return RiskModel.from_csv()
-
-
-@st.cache_resource(show_spinner=False)
-def get_registry() -> list[dict]:
-    return load_registry()
-
-
-@st.cache_data(show_spinner=False)
-def get_metrics() -> dict:
-    p = ROOT / "data" / "metrics.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-
+st.set_page_config(page_title="Ultimo Miglio · Last Mile", page_icon="🧭", layout="wide")
 
 # ---------------------------------------------------------------- state & callbacks
 ss = st.session_state
@@ -49,15 +24,9 @@ ss.setdefault("size_choice", 0)
 ss.setdefault("contrast", False)
 ss.setdefault("read_on", False)
 ss.setdefault("aud", "adult")
-ss.setdefault("sits", [])
-ss.setdefault("msg", "")
-ss.setdefault("res", None)
-ss.setdefault("run", False)
-ss.setdefault("mode", "journey")
-ss.setdefault("kids", False)
-ss.setdefault("lookup_q", "")
 ss.setdefault("j_stage", "start")
 ss.setdefault("j_burdens", ["docs", "travel", "cost"])
+ss.setdefault("kids", False)
 ss.setdefault("t_area", "cancer")
 ss.setdefault("t_free", "")
 ss.setdefault("t_age", "any")
@@ -66,47 +35,13 @@ ss.setdefault("t_age", "any")
 def cur_aud() -> str:
     """Selected audience key; falls back to 'adult' if the widget state is ever missing/stale."""
     v = ss.get("aud")
-    return v if v in content.AUD else "adult"
+    return v if v in jc.AUD else "adult"
 
 
 def on_aud() -> None:
-    a = content.AUD[cur_aud()]
+    a = jc.AUD[cur_aud()]
     canon_set("size_choice", SIZES.index(a["scale"]))
     canon_set("read_on", a["read"])
-    ss["res"] = None
-    reset_quiz()
-
-
-def reset_quiz() -> None:
-    ss["q_idx"], ss["q_score"], ss["q_ans"], ss["q_streak"] = 0, 0, None, 0
-
-
-def use_example() -> None:
-    canon_set("msg", content.AUD[cur_aud()]["example"][ss["lang_choice"]])
-    ss["run"] = True
-
-
-def clear_text() -> None:
-    canon_set("msg", "")
-    ss["res"] = None
-
-
-def answer(says_trust: bool) -> None:
-    ids = content.AUD[cur_aud()]["quiz"]
-    q = content.QUIZ[ids[ss["q_idx"]]]
-    ok = says_trust == q["trust"]
-    ss["q_ans"] = ok
-    ss["q_score"] += int(ok)
-    ss["q_streak"] = ss["q_streak"] + 1 if ok else 0
-
-
-def next_q() -> None:
-    ss["q_idx"] += 1
-    ss["q_ans"] = None
-
-
-if "q_idx" not in ss:
-    reset_quiz()
 
 
 # ---------------------------------------------------------------- language-proof widgets
@@ -174,14 +109,8 @@ L = lambda key, **kw: tr(lang, key, **kw)  # noqa: E731
 st.markdown(ui.css(SIZES[ss["size_choice"]], ss["contrast"]), unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- hero + toolbar
-if ss["mode"] == "journey":
-    st.markdown(ui.hero("Ultimo Miglio" if lang == "it" else "Last Mile", L("app_title"), L("hero_j_h"), L("hero_j_p"),
-                        [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
-else:
-    st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_h"), L("hero_p"),
-                        [L("chip_private"), L("chip_free"), L("chip_bi")]), unsafe_allow_html=True)
-w_radio("mode", "mode", ["journey", "safe"], fmt=lambda m: L("mode_journey") if m == "journey" else L("mode_safe"),
-        horizontal=True, label_visibility="collapsed")
+st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_j_h"), L("hero_j_p"),
+                    [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
 
 c1, c2, c3, c4 = st.columns([1.3, 1.5, 1, 1])
 with c1:
@@ -195,226 +124,12 @@ with c3:
 with c4:
     w_toggle("read_on", L("tb_read"))
 
-# ---------------------------------------------------------------- audience + situations
-with st.container():
-    st.markdown(f"#### {L('aud_h')}")
-    st.caption(L("aud_sub"))
-    w_radio("aud", L("aud_h"), content.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
-            fmt=lambda a: f"{content.AUD[a]['icon']} {content.AUD[a]['name'][lang]}")
-    aud = content.AUD[cur_aud()]
-    if ss["mode"] == "journey":
-        st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
-    else:
-        st.caption(f"💬 {aud['tag'][lang]}")
-        with st.expander(f"🎯 {L('sit_h')}"):
-            st.caption(L("sit_sub"))
-            w_multi("sits", L("sit_h"), content.SITUATIONS, label_visibility="collapsed",
-                    fmt=lambda s: f"{content.SIT[s]['icon']} {content.SIT[s]['name'][lang]}")
-
-def render_safe() -> None:
-    tab_check, tab_site, tab_learn, tab_play, tab_how = st.tabs(
-        [L("tab_check"), L("tab_site"), L("tab_learn"), L("tab_play"), L("tab_how")])
-
-
-    def paid_block(key: str) -> None:
-        with st.expander(L("paid_h")):
-            st.write(L("paid_p"))
-            for i, step in enumerate(trl(lang, "paid_steps"), 1):
-                st.markdown(f"**{i}.** {step}")
-            a, b = st.columns(2)
-            a.link_button(L("paid_link1"), POLIZIA_URL)
-            b.link_button(L("paid_link2"), AIFA_URL)
-            st.download_button(L("print_btn"), printable.sheet_html(lang), file_name=f"scheda-{lang}.html",
-                               mime="text/html", key=f"dl_{key}")
-            st.caption(L("print_help"))
-
-
-    # ================================================================ TAB 1 – CHECK
-    with tab_check:
-        st.subheader(L("check_h"))
-        st.write(L("check_p"))
-        w_area("msg", L("check_h"), height=140, placeholder=L("check_ph"), label_visibility="collapsed")
-        b1, b2, b3, _ = st.columns([1.3, 1.3, 0.8, 2])
-        go = b1.button(L("btn_analyze"), type="primary", width="stretch")
-        b2.button(L("btn_example"), on_click=use_example, width="stretch")
-        b3.button(L("btn_clear"), on_click=clear_text, width="stretch")
-        st.caption(f"🔒 {L('privacy_note')}")
-
-        if go or ss["run"]:
-            ss["run"] = False
-            if not ss["msg"].strip():
-                st.warning(L("empty_warn"))
-                ss["res"] = None
-            else:
-                with st.spinner("…"):
-                    ss["res"] = (ss["msg"], assess(ss["msg"], get_registry(), get_model()))
-
-        if ss["res"] and ss["res"][0] == ss["msg"]:
-            a = ss["res"][1]
-            lv = a.level
-            left, right = st.columns([1, 1.25], gap="large")
-            with left:
-                st.markdown(ui.gauge_svg(a.risk, lv, L("score_label"), L(f"lvl_{lv}"), ss["contrast"]),
-                            unsafe_allow_html=True)
-                st.markdown(ui.verdict_card(lv, L(f"lvl_{lv}"), L(f"verdict_{lv}")), unsafe_allow_html=True)
-            with right:
-                st.markdown(f"##### {L('reasons_h')}")
-                if a.findings:
-                    rows = ""
-                    for f in a.findings:
-                        title, expl = SIGNAL_TXT[f.rule][lang]
-                        rows += ui.signal_row(content.SIGNAL_ICONS.get(f.rule, "•"), title, expl, f.snippet)
-                    st.markdown(f'<div class="card">{rows}</div>', unsafe_allow_html=True)
-                else:
-                    st.markdown(f'<div class="card">🙂 {ui.esc(L("no_reasons"))}</div>', unsafe_allow_html=True)
-                st.caption(("💊 " + L("med_ctx_on")) if a.medical_context else ("ℹ️ " + L("med_ctx_off")))
-                if a.top_words:
-                    st.markdown(f"**{L('words_h')}**")
-                    st.markdown("".join(f'<span class="pill">{ui.esc(w)}</span>' for w in a.top_words),
-                                unsafe_allow_html=True)
-                    st.caption(L("words_help"))
-
-            if a.hosts or a.registry_hits:
-                st.markdown(f"##### {L('reg_h')}")
-                for r in a.registry_hits:
-                    st.success(L("reg_found", name=r["name"], region=r["region"]))
-                hit_domains = {r["domain"] for r in a.registry_hits}
-                for h in a.hosts:
-                    if h.removeprefix("www.") not in hit_domains:
-                        st.info(L("reg_none_host", host=h))
-
-            st.markdown(f"##### {L('now_h')}")
-            st.markdown(f'<div class="card">{ui.esc(L("now_" + lv))}<br><br>👉 <b>{ui.esc(aud["nudge"][lang])}</b></div>',
-                        unsafe_allow_html=True)
-            if ss["sits"] and lv != "low":
-                for s in ss["sits"]:
-                    sd = content.SIT[s]
-                    st.markdown(ui.bullet_card(f"{sd['icon']} {sd['name'][lang]}", [sd["risk"][lang], sd["do"][lang]]),
-                                unsafe_allow_html=True)
-
-            spoken = " ".join([L(f"lvl_{lv}") + ".", L(f"verdict_{lv}")] +
-                              [SIGNAL_TXT[f.rule][lang][0] + "." for f in a.findings[:4]] + [L("now_" + lv)])
-            if ss["read_on"]:
-                ui.read_aloud(spoken, lang, L("read_btn"), L("read_stop"), key="res")
-            paid_block("check")
-
-    # ================================================================ TAB 2 – AUTHORISED SITE
-    with tab_site:
-        st.subheader(L("site_h"))
-        st.write(L("site_p"))
-        cols = st.columns(len(content.SITE_CHECKS))
-        for i, (col, chk) in enumerate(zip(cols, content.SITE_CHECKS), 1):
-            ttl, body = chk[lang]
-            col.markdown(f'<div class="card" style="min-height:11rem"><div style="font-size:1.8rem">{chk["icon"]}</div>'
-                         f'<h4>{i}. {ui.esc(ttl)}</h4><div>{ui.esc(body)}</div></div>', unsafe_allow_html=True)
-        l1, l2 = st.columns(2)
-        l1.link_button("🏛️ " + L("site_official"), MINISTRY_URL)
-        l2.link_button("🛡️ " + L("site_aifa"), AIFA_URL)
-
-        st.markdown(f"#### {L('site_lookup_h')}")
-        st.caption(L("site_demo_note"))
-        q = w_text("lookup_q", L("site_lookup_h"), placeholder=L("site_lookup_ph"), label_visibility="collapsed")
-        if st.button(L("site_lookup_btn"), key="lookup_btn"):
-            hit = lookup(q, get_registry())
-            if hit:
-                st.success(L("site_lookup_ok", name=hit["name"], region=hit["region"]))
-            else:
-                st.warning(L("site_lookup_no"))
-        with st.expander("📋 " + L("site_lookup_h")):
-            st.dataframe([{"name": r["name"], "domain": r["domain"], "region": r["region"], "type": r["kind"]}
-                          for r in get_registry()], hide_index=True, width="stretch")
-
-    # ================================================================ TAB 3 – LEARN
-    with tab_learn:
-        st.subheader(L("learn_h"))
-        st.caption(L("learn_for", aud=f"{aud['icon']} {aud['name'][lang]}"))
-        g1, g2 = st.columns(2)
-        g1.markdown(ui.bullet_card("📍 " + L("learn_where"), aud["where"][lang]), unsafe_allow_html=True)
-        g2.markdown(ui.bullet_card("🎭 " + L("learn_tricks"), aud["tricks"][lang]), unsafe_allow_html=True)
-        g3, g4 = st.columns(2)
-        g3.markdown(ui.bullet_card("✅ " + L("learn_do"), aud["do"][lang]), unsafe_allow_html=True)
-        g4.markdown(ui.bullet_card("💬 " + L("learn_talk"), aud["talk"][lang]), unsafe_allow_html=True)
-
-        st.markdown(f"#### {L('learn_sit')}")
-        if not ss["sits"]:
-            st.info(L("learn_none_sit"))
-        for s in ss["sits"]:
-            sd = content.SIT[s]
-            st.markdown(ui.bullet_card(f"{sd['icon']} {sd['name'][lang]}", [sd["risk"][lang], sd["do"][lang]]),
-                        unsafe_allow_html=True)
-
-        with st.expander("🚩 " + L("learn_signals_h")):
-            for sid in content.MAIN_SIGNALS:
-                title, expl = SIGNAL_TXT[sid][lang]
-                st.markdown(ui.signal_row(content.SIGNAL_ICONS[sid], title, expl, None), unsafe_allow_html=True)
-        paid_block("learn")
-
-    # ================================================================ TAB 4 – PLAY
-    with tab_play:
-        st.subheader(L("play_h"))
-        st.write(L("play_p"))
-        ids = aud["quiz"]
-        n = len(ids)
-        if ss["q_idx"] >= n:
-            st.markdown(f"### 🏁 {L('play_done')}")
-            st.markdown(f"## {L('play_score', s=ss['q_score'], n=n)}")
-            st.progress(ss["q_score"] / n)
-            st.caption(L("play_share"))
-            st.button(L("play_again"), on_click=reset_quiz)
-        else:
-            q = content.QUIZ[ids[ss["q_idx"]]]
-            st.progress(ss["q_idx"] / n, text=L("play_q", i=ss["q_idx"] + 1, n=n))
-            st.markdown(f'<div class="scene">{ui.esc(q[lang])}</div>', unsafe_allow_html=True)
-            if ss["q_ans"] is None:
-                a1, a2 = st.columns(2)
-                a1.button(L("play_scam"), on_click=answer, args=(False,), width="stretch", key="ans_scam")
-                a2.button(L("play_trust"), on_click=answer, args=(True,), width="stretch", key="ans_trust")
-            else:
-                ok = ss["q_ans"]
-                msg = f"**{L('play_ok') if ok else L('play_ko')}** {q['why_' + lang]}"
-                (st.success if ok else st.error)(msg)
-                if q["tags"]:
-                    st.markdown("".join(
-                        f'<span class="pill">{content.SIGNAL_ICONS.get(t, "•")} {ui.esc(SIGNAL_TXT[t][lang][0])}</span>'
-                        for t in q["tags"]), unsafe_allow_html=True)
-                if ss["q_streak"] >= 2:
-                    st.caption("🔥 " + L("play_streak", n=ss["q_streak"]))
-                st.button(L("play_next"), on_click=next_q, type="primary")
-
-    # ================================================================ TAB 5 – HOW IT WORKS
-    with tab_how:
-        st.subheader(L("how_h"))
-        st.write(L("how_p"))
-        cols = st.columns(3)
-        for col, k in zip(cols, ["how_1", "how_2", "how_3"]):
-            head, body = L(k).split("|", 1)
-            col.markdown(f'<div class="card" style="min-height:13rem"><h4>{ui.esc(head.strip("*"))}</h4>'
-                         f'<div>{ui.esc(body)}</div></div>', unsafe_allow_html=True)
-        st.info(L("how_formula"))
-
-        m = get_metrics()
-        if m:
-            st.markdown(f"#### {L('metrics_h')}")
-            cv, hw = m["grouped_cv"], m["handwritten"]
-            st.markdown(f"**{L('metrics_cv')}**")
-            k1, k2, k3, k4 = st.columns(4)
-            k1.metric(L("metric_acc"), f"{cv['accuracy']:.1%}")
-            k2.metric(L("metric_prec"), f"{cv['precision']:.1%}")
-            k3.metric(L("metric_rec"), f"{cv['recall']:.1%}")
-            k4.metric(L("metric_f1"), f"{cv['f1']:.1%}")
-            st.markdown(f"**{L('metrics_hand', n=hw['n'])}**")
-            cols = st.columns(3)
-            for col, key, lab in zip(cols, ["rules", "model", "combined"], ["metric_rules", "metric_model", "metric_comb"]):
-                col.metric(L(lab), f"F1 {hw[key]['f1']:.2f}")
-                col.caption(f"{L('metric_acc')} {hw[key]['accuracy']:.0%}")
-            cm = m["confusion_combined"]
-            st.caption(f"TN {cm['tn']} · FP {cm['fp']} · FN {cm['fn']} · TP {cm['tp']}")
-            st.warning(L("fp_note") + " " + L("metrics_note"))
-
-        s1, s2 = st.columns(2)
-        s1.markdown(ui.bullet_card("🧭 " + L("limits_h"), trl(lang, "limits")), unsafe_allow_html=True)
-        s2.markdown(ui.bullet_card("🚀 " + L("scale_h"), trl(lang, "scale")), unsafe_allow_html=True)
-
+# ---------------------------------------------------------------- audience
+st.markdown(f"#### {L('aud_h')}")
+st.caption(L("aud_sub"))
+w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
+        fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
+st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
 
 def pills(items: list[str]) -> str:
     return "".join(f'<span class="pill">{ui.esc(i)}</span>' for i in items)
@@ -569,14 +284,11 @@ def render_journey() -> None:
         st.caption("ℹ️ " + L("j_disc"))
 
 
-if ss["mode"] == "journey":
-    render_journey()
-else:
-    render_safe()
 
+render_journey()
 
 st.markdown(
     f'<div class="footer">{ui.esc(L("foot_disc"))}<br>{ui.esc(L("foot_links"))}: '
     f'<a href="{MINISTRY_URL}" target="_blank">salute.gov.it</a> · '
     f'<a href="{AIFA_URL}" target="_blank">aifa.gov.it</a> · '
-    f'<a href="{POLIZIA_URL}" target="_blank">commissariatodips.it</a></div>', unsafe_allow_html=True)
+    f'<a href="https://clinicaltrials.gov" target="_blank">clinicaltrials.gov</a></div>', unsafe_allow_html=True)

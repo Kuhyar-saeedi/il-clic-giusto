@@ -65,7 +65,7 @@ def css(size_pct: int, contrast: bool) -> str:
 
 def hero(title: str, brand: str, headline: str, text: str, chips: list[str]) -> str:
     chips_html = "".join(f'<span class="chip">{esc(c)}</span>' for c in chips)
-    return (f'<div class="hero"><div class="brand">🛡️ {esc(brand)} · {esc(title)}</div>'
+    return (f'<div class="hero"><div class="brand">🧭 {esc(brand)} · {esc(title)}</div>'
             f'<h1>{esc(headline)}</h1><p>{esc(text)}</p>{chips_html}</div>')
 
 

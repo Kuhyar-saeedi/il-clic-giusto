@@ -145,7 +145,15 @@ STATIONS = [
     {"icon": "🏠", "name": {"it": "Casa", "en": "Home"}, "sub": {"it": "Vita di ogni giorno", "en": "Everyday life"}},
 ]
 
-# audiences (same four profiles as the rest of the app)
+AUDIENCES = ["young", "adult", "senior", "family"]
+AUD = {
+    "young": {"icon": "🎧", "scale": 100, "read": False, "name": {"it": "Giovani", "en": "Young people"}},
+    "adult": {"icon": "🧑‍💼", "scale": 100, "read": False, "name": {"it": "Adulti", "en": "Adults"}},
+    "senior": {"icon": "🧓", "scale": 130, "read": True, "name": {"it": "Over 65", "en": "Over 65"}},
+    "family": {"icon": "👨‍👩‍👧", "scale": 115, "read": False, "name": {"it": "Famiglie e caregiver", "en": "Families and carers"}},
+}
+
+# audience-specific tone and tips
 JAUD = {
     "young": {
         "tag": {"it": "Hai il diritto di capire e di decidere insieme al team.", "en": "You have the right to understand and to decide together with the team."},

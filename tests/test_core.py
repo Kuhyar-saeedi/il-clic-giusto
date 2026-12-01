@@ -1,0 +1,78 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import html as _html
+
+import journey_content as jc
+import printable
+import trials
+from i18n import T, tr, trl
+
+MOCK = {"studies": [{"protocolSection": {
+    "identificationModule": {"nctId": "NCT01234567", "briefTitle": "A study of something"},
+    "statusModule": {"overallStatus": "RECRUITING"},
+    "designModule": {"studyType": "INTERVENTIONAL", "phases": ["PHASE2", "PHASE3"]},
+    "conditionsModule": {"conditions": ["Condition A", "Condition B"]},
+    "eligibilityModule": {"minimumAge": "18 Years", "maximumAge": "75 Years", "sex": "ALL"},
+    "contactsLocationsModule": {"locations": [
+        {"city": "Roma", "country": "Italy", "status": "RECRUITING"},
+        {"city": "Milano", "country": "Italy"},
+        {"city": "Paris", "country": "France", "status": "RECRUITING"},
+        {"city": "Roma", "country": "Italy", "status": "RECRUITING"}]},
+    "sponsorCollaboratorsModule": {"leadSponsor": {"name": "Sponsor X"}}}}]}
+
+
+def test_i18n_parity_and_lists():
+    assert set(T["it"]) == set(T["en"])
+    for k in T["it"]:
+        assert T["it"][k].count("|") == T["en"][k].count("|"), k
+
+
+def test_content_complete_in_both_languages():
+    for b in jc.BURDENS:
+        d = jc.BURDEN[b]
+        for f in ("name", "why", "q", "bring"):
+            assert d[f]["it"] and d[f]["en"]
+        assert len(d["steps"]["it"]) == len(d["steps"]["en"]) == 3
+        assert all(w in jc.WHO for w in d["ask"])
+        assert 0 <= d["station"] < len(jc.STATIONS)
+    for a in jc.AUDIENCES:
+        assert len(jc.JAUD[a]["tips"]["it"]) == len(jc.JAUD[a]["tips"]["en"]) == 3
+    assert len(jc.RIGHTS["it"]) == len(jc.RIGHTS["en"])
+    for k in ("PHASES",):
+        assert all(set(v) == {"it", "en"} for v in getattr(jc, k).values())
+
+
+def test_no_medicine_suggestions_in_trial_cards():
+    s = trials.parse(MOCK["studies"][0])
+    txt = " ".join(trials.plain(s, "en", jc.PHASES).values())
+    assert "intervention" not in s and "drug" not in txt.lower()
+
+
+def test_parse_registry_study():
+    s = trials.parse(MOCK["studies"][0])
+    assert s["nct"] == "NCT01234567" and s["phase"] == "PHASE3"
+    assert s["cities"] == ["Roma", "Milano"]
+    assert (s["min_age"], s["max_age"]) == (18, 75)
+
+
+def test_age_filter_and_text():
+    s = trials.parse(MOCK["studies"][0])
+    assert trials.age_ok(s, "adult") and not trials.age_ok(s, "child") and trials.age_ok(s, "senior")
+    assert trials.age_text(s, "it") == "18–75 anni" and trials.age_text(s, "en") == "18–75 years"
+    kid = trials.SAMPLE[1]
+    assert trials.age_ok(kid, "child") and not trials.age_ok(kid, "senior")
+    assert trials._years("6 Months") == 0.5 and trials._years(None) is None
+
+
+def test_url_is_italy_recruiting_only():
+    u = trials.build_url("diabetes")
+    assert "query.locn=Italy" in u and "RECRUITING" in u and u.startswith("https://clinicaltrials.gov/api/v2/")
+
+
+def test_printable_plan_both_languages():
+    for lang in ("it", "en"):
+        html = printable.plan_html(lang, "stage", [{"icon": "📄", "name": "N", "steps": ["a", "b"], "ask": "x"}], ["q"], ["b"], ["t"])
+        assert "<html" in html and _html.escape(tr(lang, "jp_title")) in html

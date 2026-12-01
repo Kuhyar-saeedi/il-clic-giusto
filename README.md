@@ -1,52 +1,47 @@
-# 🛡️ Il clic giusto · The Right Click
+# 🧭 Ultimo Miglio · Last Mile
 
-**Beautiful Hack 2026 – Challenge 02: "Farmaci Online Sicuri: il clic giusto"**
+**Beautiful Hack 2026 – Challenge 01: "Ultimo Miglio | la cura a portata di mano"**
 Team 14 – Kuhyar Saeedi, Daniel Mahmoody, Mahyar Emami, Davoud Jokar
 
-Bilingual (Italian / English) web app that helps people of every age tell trustworthy online medicine sellers from scams. Paste a message, an ad or a website address and get a clear 0–100 risk level, the reasons in plain words, and what to do next.
+Bilingual (Italian / English) web app that makes the path from an approved treatment to the patient's everyday life **lighter, clearer and more affordable**. It works on the *process*, not on a disease, so it fits every age and every condition, and it **asks for no personal data**.
 
-> Educational prototype. Not medical advice and not a guarantee. All shops in the sample list are **simulated** (`.example` domains). No real medicine, brand or company names. No personal or health data is collected or stored.
+> Educational prototype. General information only: rules and services vary by Region and by case, and the app always sends people back to the care centre, the ASL/URP or a patronato. It never suggests medicines and never replaces a doctor. Official sources only.
+
+## What it does
+1. **My path (Il mio percorso).** The person picks where they are (exploring / about to start / in treatment for a while) and what weighs most: understanding information, paperwork, costs, travel, organising visits, feeling supported. A route map (research → approval → Region → centre and pharmacy → home) shows where each burden usually appears. The app builds a plan: concrete steps, *who to ask* (care centre, ASL/URP, pharmacist, patronato, patient associations), questions for the next visit, what to bring, tips for the person's profile, and a **printable one-page plan**.
+2. **Clinical studies in plain words.** Phases and approval explained simply, patient rights, myth-or-fact, a child-friendly explanation, and a **finder for studies recruiting in Italy** from the open ClinicalTrials.gov registry. Each study is rewritten with fixed simple sentences (type, phase, who can take part, cities); intervention/drug names are deliberately not shown; every card points back to the doctor and to the official record. If the registry is unreachable the app shows clearly labelled *simulated* examples.
+3. **Help and savings.** What to ask about: co-payment exemptions, treatment closer to home, remote visits and renewals, travel and lodging help, carer leave, deductible expenses, what a study covers; links to official sources (AIFA, ClinicalTrials.gov, EU CTIS, EUPATI, Ministry of Health).
 
 ## Who it is for
 | Profile | What changes |
 |---|---|
-| 🎧 Young people | Social/chat/influencer scenarios, "show it to a trusted adult" nudge, quiz on DMs and discount codes |
-| 🧑‍💼 Adults | Ads, fake "refill" emails, shortages and advance-payment tricks |
-| 🧓 Over 65 | Larger text and read-aloud by default, calm wording, SMS/email scenarios, "show it to a relative or pharmacist" |
-| 👨‍👩‍👧 Families & carers | Conversation starters, a printable sheet, a shared quiz |
+| 🎧 Young people | Right to be addressed directly, school/university letters, paediatric-to-adult transition |
+| 🧑‍💼 Adults | Work-compatible scheduling, leave, tracking deductible expenses |
+| 🧓 Over 65 | Larger text and read-aloud by default, bring a trusted person, medicine list, collection near home |
+| 👨‍👩‍👧 Families & carers | Explaining visits to children, carer leave and benefits, support for those who care |
 
-Optional **situations** (daily therapy, everyday ailments, weight/skin/hair, sensitive matters, new or hard-to-find therapies) add targeted tips. Users never state a condition and nothing is stored.
+**Accessibility:** Italian/English, 3 text sizes, high-contrast mode, read-aloud (browser speech synthesis), no information carried by colour alone.
 
-**Accessibility:** language switch IT/EN, 3 text sizes, high-contrast mode, read-aloud (browser speech synthesis), results never rely on colour alone (icon + text + number).
-
-## How the score works
-Three independent, explainable checks, combined with a noisy-OR:
-1. **Transparent rules** – 9 signals (no prescription, no doctor, secret cure, miracle claims, urgency, risky payment, private channel, hidden origin, huge discount) in IT and EN. Generic signals count only when the text is about medicines/health, to avoid false alarms (e.g. a shoe discount).
-2. **Address heuristics** – IP/numeric hosts, punycode, hyphens/digits, offer keywords, risky TLDs, missing https. Offline: sites are never visited.
-3. **Text model** – TF-IDF (words + character n-grams) + logistic regression, trained at start-up from `data/synthetic_train.csv` (3,200 bilingual synthetic messages, including "polite" scams and hard-negative legitimate texts). Shows the words that weigh most.
-
-A seller found in the registry lowers the score but never cancels the text signals. Levels: low < 25, caution < 55, high ≥ 55.
-
-## Honest evaluation (`python train.py` → `data/metrics.json`)
-- Grouped cross-validation on synthetic data (whole sentence templates held out): accuracy 98.9 %, precision 100 %, recall 97.8 %.
-- 46 hand-written examples never used for training: rules-only F1 0.88, model-only F1 0.96, combined F1 0.96 (22 TN, 2 FP, 0 FN, 22 TP). The two false positives are shown on purpose in the app.
-- Data is synthetic and the hand-written set is small: this shows the method works, not that it is ready for real-world use.
+## Design principles
+- **Process over disease:** the burdens are the same across conditions, so the tool scales to any age and any condition.
+- **Privacy by design:** nothing about the person's health is asked or stored; the only text sent anywhere is an optional search word to the public registry.
+- **Safe by construction:** fixed templates instead of generated text; no drug names; no eligibility judgement; always "ask your doctor".
+- **Honest:** plans come from human-written checklists (no claim of AI or clinical validation); general statements are phrased as "ask whether…" because services differ by Region.
 
 ## Run it
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
-Tests: `pip install pytest && python -m pytest -q`. Regenerate data and metrics: `python train.py`.
+Tests: `pip install pytest && python -m pytest -q`
 
 ## Layout
-`app.py` UI · `ui.py` CSS/gauge/cards · `content.py` audiences, situations, quiz · `i18n.py` strings IT/EN · `scoring.py` · `redflags.py` · `urlcheck.py` · `model.py` · `synth.py` · `registry.py` · `printable.py` · `data/` · `tests/`
+`app.py` UI · `ui.py` CSS, route map, cards · `journey_content.py` bilingual content · `trials.py` registry client and plain-language templates · `printable.py` one-page plan · `i18n.py` strings · `tests/`
 
-## Limits and scaling
-Analyses only pasted text and addresses; the registry is a simulation. Next steps: plug in the official list of authorised sites (Ministry of Health), kits for pharmacies/schools/patient associations, browser extension and messaging bot, more languages, opt-in user reports to retrain.
+## Next steps
+Connect regional services and URP offices for up-to-date information; versions for care centres, patient associations and pharmacies; expert and patient review of the texts; more languages; reminders for deadlines and appointments.
 
-## Official links
-[Ministero della Salute – vendita online](https://www.salute.gov.it/new/it/tema/farmacie/autorizzazione-alla-vendita-line/) · [AIFA – contrasto al crimine farmaceutico](https://www.aifa.gov.it/it/web/guest/contrasto-al-crimine-farmaceutico) · [Polizia Postale](https://www.commissariatodips.it)
+The earlier Challenge 02 prototype (safe online medicines) is kept on the branch `challenge-02-safe-medicines`.
 
 ## Licence
 PolyForm Noncommercial 1.0.0

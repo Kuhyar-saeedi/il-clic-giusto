@@ -54,6 +54,8 @@ ss.setdefault("msg", "")
 ss.setdefault("res", None)
 ss.setdefault("run", False)
 ss.setdefault("mode", "journey")
+ss.setdefault("kids", False)
+ss.setdefault("lookup_q", "")
 ss.setdefault("j_stage", "start")
 ss.setdefault("j_burdens", ["docs", "travel", "cost"])
 ss.setdefault("t_area", "cancer")
@@ -69,8 +71,8 @@ def cur_aud() -> str:
 
 def on_aud() -> None:
     a = content.AUD[cur_aud()]
-    ss["size_choice"] = SIZES.index(a["scale"])
-    ss["read_on"] = a["read"]
+    canon_set("size_choice", SIZES.index(a["scale"]))
+    canon_set("read_on", a["read"])
     ss["res"] = None
     reset_quiz()
 
@@ -80,12 +82,13 @@ def reset_quiz() -> None:
 
 
 def use_example() -> None:
-    ss["msg"] = content.AUD[cur_aud()]["example"][ss["lang_choice"]]
+    canon_set("msg", content.AUD[cur_aud()]["example"][ss["lang_choice"]])
     ss["run"] = True
 
 
 def clear_text() -> None:
-    ss["msg"], ss["res"] = "", None
+    canon_set("msg", "")
+    ss["res"] = None
 
 
 def answer(says_trust: bool) -> None:
@@ -105,6 +108,67 @@ def next_q() -> None:
 if "q_idx" not in ss:
     reset_quiz()
 
+
+# ---------------------------------------------------------------- language-proof widgets
+# Streamlit derives a widget's identity from its label/options/placeholder. Those change with the language,
+# which on some versions wipes the widget's session state. So: the true value lives in ss[name] (canonical),
+# and each language gets its own widget (key f"{name}__{lang}") initialised from the canonical value.
+def _wk(name: str, lg: str | None = None) -> str:
+    # version bumps when the app itself changes the value: a new key forces the browser to take the new value
+    return f"{name}__{lg or ss.get('lang_choice', 'it')}__{ss.get('_v_' + name, 0)}"
+
+
+def canon_set(name: str, value) -> None:
+    ss[name] = value
+    ss["_v_" + name] = ss.get("_v_" + name, 0) + 1
+
+
+def val(name: str):
+    return ss.get(_wk(name), ss[name])
+
+
+def _sync(name: str, extra=None):
+    wk = _wk(name)  # bound at creation: a late event from a previous-language widget must not crash
+
+    def cb() -> None:
+        if wk in ss:
+            ss[name] = ss[wk]
+            if extra:
+                extra()
+    return cb
+
+
+def _idx(name: str, options: list) -> int:
+    return options.index(ss[name]) if ss[name] in options else 0
+
+
+def w_radio(name, label, options, fmt=str, extra=None, **kw):
+    return st.radio(label, options, index=_idx(name, options), key=_wk(name), on_change=_sync(name, extra),
+                    format_func=fmt, **kw)
+
+
+def w_select(name, label, options, fmt=str, **kw):
+    return st.selectbox(label, options, index=_idx(name, options), key=_wk(name), on_change=_sync(name),
+                        format_func=fmt, **kw)
+
+
+def w_multi(name, label, options, fmt=str, **kw):
+    return st.multiselect(label, options, default=[o for o in ss[name] if o in options], key=_wk(name),
+                          on_change=_sync(name), format_func=fmt, **kw)
+
+
+def w_toggle(name, label):
+    return st.toggle(label, value=bool(ss[name]), key=_wk(name), on_change=_sync(name))
+
+
+def w_text(name, label, **kw):
+    return st.text_input(label, value=ss[name], key=_wk(name), on_change=_sync(name), **kw)
+
+
+def w_area(name, label, **kw):
+    return st.text_area(label, value=ss[name], key=_wk(name), on_change=_sync(name), **kw)
+
+
 lang: str = ss["lang_choice"]
 L = lambda key, **kw: tr(lang, key, **kw)  # noqa: E731
 st.markdown(ui.css(SIZES[ss["size_choice"]], ss["contrast"]), unsafe_allow_html=True)
@@ -116,28 +180,27 @@ if ss["mode"] == "journey":
 else:
     st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_h"), L("hero_p"),
                         [L("chip_private"), L("chip_free"), L("chip_bi")]), unsafe_allow_html=True)
-st.radio("mode", ["journey", "safe"], key="mode", horizontal=True, label_visibility="collapsed",
-         format_func=lambda m: L("mode_journey") if m == "journey" else L("mode_safe"))
+w_radio("mode", "mode", ["journey", "safe"], fmt=lambda m: L("mode_journey") if m == "journey" else L("mode_safe"),
+        horizontal=True, label_visibility="collapsed")
 
 c1, c2, c3, c4 = st.columns([1.3, 1.5, 1, 1])
 with c1:
-    st.radio(L("tb_lang"), ["it", "en"], key="lang_choice", horizontal=True,
+    st.radio("Lingua / Language", ["it", "en"], key="lang_choice", horizontal=True,
              format_func=lambda x: {"it": "🇮🇹 Italiano", "en": "🇬🇧 English"}[x])
 with c2:
     opts = trl(lang, "tb_size_opts")
-    st.radio(L("tb_size"), [0, 1, 2], key="size_choice", horizontal=True, format_func=lambda i: opts[i])
+    w_radio("size_choice", L("tb_size"), [0, 1, 2], fmt=lambda i: opts[i], horizontal=True)
 with c3:
-    st.toggle(L("tb_contrast"), key="contrast")
+    w_toggle("contrast", L("tb_contrast"))
 with c4:
-    st.toggle(L("tb_read"), key="read_on")
+    w_toggle("read_on", L("tb_read"))
 
 # ---------------------------------------------------------------- audience + situations
 with st.container():
     st.markdown(f"#### {L('aud_h')}")
     st.caption(L("aud_sub"))
-    st.radio(L("aud_h"), content.AUDIENCES, key="aud", horizontal=True, on_change=on_aud,
-             label_visibility="collapsed",
-             format_func=lambda a: f"{content.AUD[a]['icon']} {content.AUD[a]['name'][lang]}")
+    w_radio("aud", L("aud_h"), content.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
+            fmt=lambda a: f"{content.AUD[a]['icon']} {content.AUD[a]['name'][lang]}")
     aud = content.AUD[cur_aud()]
     if ss["mode"] == "journey":
         st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
@@ -145,8 +208,8 @@ with st.container():
         st.caption(f"💬 {aud['tag'][lang]}")
         with st.expander(f"🎯 {L('sit_h')}"):
             st.caption(L("sit_sub"))
-            st.multiselect(L("sit_h"), content.SITUATIONS, key="sits", label_visibility="collapsed",
-                           format_func=lambda s: f"{content.SIT[s]['icon']} {content.SIT[s]['name'][lang]}")
+            w_multi("sits", L("sit_h"), content.SITUATIONS, label_visibility="collapsed",
+                    fmt=lambda s: f"{content.SIT[s]['icon']} {content.SIT[s]['name'][lang]}")
 
 def render_safe() -> None:
     tab_check, tab_site, tab_learn, tab_play, tab_how = st.tabs(
@@ -170,7 +233,7 @@ def render_safe() -> None:
     with tab_check:
         st.subheader(L("check_h"))
         st.write(L("check_p"))
-        st.text_area(L("check_h"), key="msg", height=140, placeholder=L("check_ph"), label_visibility="collapsed")
+        w_area("msg", L("check_h"), height=140, placeholder=L("check_ph"), label_visibility="collapsed")
         b1, b2, b3, _ = st.columns([1.3, 1.3, 0.8, 2])
         go = b1.button(L("btn_analyze"), type="primary", width="stretch")
         b2.button(L("btn_example"), on_click=use_example, width="stretch")
@@ -250,7 +313,7 @@ def render_safe() -> None:
 
         st.markdown(f"#### {L('site_lookup_h')}")
         st.caption(L("site_demo_note"))
-        q = st.text_input(L("site_lookup_h"), key="lookup_q", placeholder=L("site_lookup_ph"), label_visibility="collapsed")
+        q = w_text("lookup_q", L("site_lookup_h"), placeholder=L("site_lookup_ph"), label_visibility="collapsed")
         if st.button(L("site_lookup_btn"), key="lookup_btn"):
             hit = lookup(q, get_registry())
             if hit:
@@ -373,8 +436,8 @@ def fetch_studies(term: str) -> list[dict]:
 
 
 def run_search() -> None:
-    area = jc.AREAS[ss["t_area"]]
-    term = ss["t_free"].strip() or area[2]
+    area = jc.AREAS[val("t_area")]
+    term = str(val("t_free")).strip() or area[2]
     try:
         items, live = fetch_studies(term), True
     except Exception:  # network blocked, API change, timeout...
@@ -389,11 +452,11 @@ def render_journey() -> None:
     # ------------------------------------------------------------ my path
     with t_plan:
         st.markdown(f"#### {L('j_stage_h')}")
-        st.radio(L("j_stage_h"), jc.STAGES, key="j_stage", horizontal=True, label_visibility="collapsed",
-                 format_func=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
+        w_radio("j_stage", L("j_stage_h"), jc.STAGES, horizontal=True, label_visibility="collapsed",
+                fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
         st.markdown(f"#### {L('j_burden_h')}")
-        st.multiselect(L("j_burden_h"), jc.BURDENS, key="j_burdens", label_visibility="collapsed",
-                       format_func=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
+        w_multi("j_burdens", L("j_burden_h"), jc.BURDENS, label_visibility="collapsed",
+                fmt=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
         st.caption(L("j_privacy"))
         sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
         marks: dict[int, list[str]] = {}
@@ -446,15 +509,18 @@ def render_journey() -> None:
             for m in jc.MYTHS:
                 with st.expander(f"❌ {m['m'][lang]}"):
                     st.markdown(f"✅ **{L('t_fact')}.** {m['f'][lang]}")
-            if st.toggle(L("t_kids"), key="kids"):
+            if w_toggle("kids", L("t_kids")):
                 st.markdown(f'<div class="card"><h4>👧👦 {ui.esc(L("t_kids_h"))}</h4>{ui.esc(jc.KIDS[lang])}</div>', unsafe_allow_html=True)
 
         st.markdown(f"#### {L('t_find_h')}")
         st.write(L("t_find_p"))
         f1, f2, f3 = st.columns([1.2, 1.2, 1.2])
-        f1.selectbox(L("t_area"), list(jc.AREAS), key="t_area", format_func=lambda a: f"{jc.AREAS[a][0]} {jc.AREAS[a][1][lang]}")
-        f2.text_input(L("t_free"), key="t_free", placeholder=L("t_free_ph"))
-        f3.selectbox(L("t_age"), jc.AGE_BANDS, key="t_age", format_func=lambda a: jc.AGE_BAND[a][lang])
+        with f1:
+            w_select("t_area", L("t_area"), list(jc.AREAS), fmt=lambda a: f"{jc.AREAS[a][0]} {jc.AREAS[a][1][lang]}")
+        with f2:
+            w_text("t_free", L("t_free"), placeholder=L("t_free_ph"))
+        with f3:
+            w_select("t_age", L("t_age"), jc.AGE_BANDS, fmt=lambda a: jc.AGE_BAND[a][lang])
         st.caption("🔒 " + L("t_privacy_search"))
         st.button(L("t_btn"), type="primary", on_click=run_search, key="t_go")
         res = ss.get("t_res")

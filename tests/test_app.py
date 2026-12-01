@@ -14,8 +14,14 @@ APP = str(Path(__file__).resolve().parents[1] / "app.py")
 def fresh(mode="safe"):
     at = AppTest.from_file(APP, default_timeout=90).run()
     if mode != "journey":
-        at.radio(key="mode").set_value(mode).run()
+        at.radio(key=W(at, "mode")).set_value(mode).run()
     return at
+
+
+def W(at, name):
+    """Widget key for the current language (widgets are language-proof: name__lang)."""
+    v = at.session_state["_v_" + name] if ("_v_" + name) in at.session_state else 0
+    return f"{name}__{at.session_state['lang_choice']}__{v}"
 
 
 def click(at, label_part):
@@ -36,7 +42,7 @@ def test_starts_without_errors():
 def test_check_flow(lang, button, verdict):
     at = fresh()
     at.radio(key="lang_choice").set_value(lang).run()
-    at.text_area(key="msg").set_value("Pills without prescription -70% only today! Pillole senza ricetta, paga in crypto, scrivimi su WhatsApp").run()
+    at.text_area(key=W(at, "msg")).set_value("Pills without prescription -70% only today! Pillole senza ricetta, paga in crypto, scrivimi su WhatsApp").run()
     click(at, button)
     assert not at.exception
     assert verdict in html_blob(at)
@@ -51,7 +57,7 @@ def test_empty_input_warns():
 def test_example_button_runs_analysis_for_each_audience():
     for aud in content.AUDIENCES:
         at = fresh()
-        at.radio(key="aud").set_value(aud).run()
+        at.radio(key=W(at, "aud")).set_value(aud).run()
         click(at, "Prova un esempio")
         assert not at.exception
         assert "gauge" in html_blob(at) or "<svg" in html_blob(at)
@@ -59,20 +65,20 @@ def test_example_button_runs_analysis_for_each_audience():
 
 def test_senior_profile_enlarges_text_and_enables_read_aloud():
     at = fresh()
-    at.radio(key="aud").set_value("senior").run()
-    assert at.radio(key="size_choice").value == 2
-    assert at.toggle(key="read_on").value is True
+    at.radio(key=W(at, "aud")).set_value("senior").run()
+    assert at.radio(key=W(at, "size_choice")).value == 2
+    assert at.toggle(key=W(at, "read_on")).value is True
 
 
 def test_high_contrast_css():
     at = fresh()
-    at.toggle(key="contrast").set_value(True).run()
+    at.toggle(key=W(at, "contrast")).set_value(True).run()
     assert "#FFE600" in html_blob(at)
 
 
 def test_quiz_full_run():
     at = fresh()
-    at.radio(key="aud").set_value("young").run()
+    at.radio(key=W(at, "aud")).set_value("young").run()
     for _ in range(len(content.AUD["young"]["quiz"])):
         click(at, "Truffa")
         assert not at.exception
@@ -103,14 +109,14 @@ def test_journey_all_burdens_both_languages_and_audiences():
         for aud in content.AUDIENCES:
             at = fresh("journey")
             at.radio(key="lang_choice").set_value(lang).run()
-            at.radio(key="aud").set_value(aud).run()
-            at.multiselect(key="j_burdens").set_value(["understand", "docs", "cost", "travel", "plan", "support"]).run()
+            at.radio(key=W(at, "aud")).set_value(aud).run()
+            at.multiselect(key=W(at, "j_burdens")).set_value(["understand", "docs", "cost", "travel", "plan", "support"]).run()
             assert not at.exception, (lang, aud)
 
 
 def test_journey_no_burden_asks_to_pick():
     at = fresh("journey")
-    at.multiselect(key="j_burdens").set_value([]).run()
+    at.multiselect(key=W(at, "j_burdens")).set_value([]).run()
     assert not at.exception and at.info
 
 
@@ -137,7 +143,28 @@ def test_trials_search_live_path_with_mock(monkeypatch):
 
 def test_switch_modes_back_and_forth():
     at = fresh("journey")
-    at.radio(key="mode").set_value("safe").run()
-    at.radio(key="mode").set_value("journey").run()
-    at.radio(key="mode").set_value("safe").run()
+    at.radio(key=W(at, "mode")).set_value("safe").run()
+    at.radio(key=W(at, "mode")).set_value("journey").run()
+    at.radio(key=W(at, "mode")).set_value("safe").run()
     assert not at.exception
+
+
+def test_language_switch_keeps_state_everywhere():
+    """Regression: switching language changed widget identities and crashed the app on Streamlit Cloud."""
+    for mode in ("journey", "safe"):
+        at = fresh(mode)
+        at.radio(key=W(at, "aud")).set_value("senior").run()
+        if mode == "journey":
+            at.multiselect(key=W(at, "j_burdens")).set_value(["docs", "support"]).run()
+        else:
+            at.text_area(key=W(at, "msg")).set_value("Pillole senza ricetta -70% solo oggi").run()
+        for lang in ("en", "it", "en"):
+            at.radio(key="lang_choice").set_value(lang).run()
+            assert not at.exception, (mode, lang)
+            assert at.radio(key=W(at, "aud")).value == "senior"
+            assert at.radio(key=W(at, "size_choice")).value == 2
+            assert at.toggle(key=W(at, "read_on")).value is True
+        if mode == "journey":
+            assert at.multiselect(key=W(at, "j_burdens")).value == ["docs", "support"]
+        else:
+            assert at.text_area(key=W(at, "msg")).value.startswith("Pillole")

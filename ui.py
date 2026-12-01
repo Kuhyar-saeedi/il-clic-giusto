@@ -20,7 +20,7 @@ def esc(s: str) -> str:
 def css(size_pct: int, contrast: bool) -> str:
     base = f"""
     html {{ font-size: {size_pct}%; }}
-    .block-container {{ padding-top: 1.2rem; max-width: 1100px; }}
+    .block-container {{ padding: 1.2rem 3rem 2rem 3rem; max-width: 100%; }}
     .hero {{ background: linear-gradient(135deg,#0F766E 0%,#0E7490 55%,#1D4ED8 100%); color:#fff;
              border-radius: 24px; padding: 1.6rem 1.8rem; margin-bottom: .8rem; }}
     .hero .brand {{ font-weight: 700; letter-spacing:.02em; opacity:.95; font-size:1rem; }}
@@ -148,7 +148,7 @@ def journey_map(stations: list[dict], marks: dict[int, list[str]], lang: str, co
     n = len(stations)
     xs = [90 + i * (720 / (n - 1)) for i in range(n)]
     parts = [f'<svg viewBox="0 0 900 230" role="img" aria-label="{esc(stations[0]["name"][lang])} → {esc(stations[-1]["name"][lang])}" '
-             f'xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:auto">',
+             f'xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:1200px;display:block;margin:auto">',
              f'<line x1="{xs[0]}" y1="110" x2="{xs[-1]}" y2="110" stroke="{teal}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>']
     for i, (x, st_) in enumerate(zip(xs, stations)):
         hit = bool(marks.get(i))

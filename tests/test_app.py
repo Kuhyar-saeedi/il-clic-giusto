@@ -32,7 +32,7 @@ def blob(at):
 def test_renders_plan_with_map():
     at = fresh()
     assert not at.exception
-    assert len(at.tabs) == 4
+    assert len(at.tabs) == 5
     assert "<svg" in blob(at) and "piano" in blob(at).lower()
 
 
@@ -92,7 +92,9 @@ def test_trials_fall_back_to_simulated_without_network(monkeypatch):
 
 
 def test_trials_live_path_with_mock(monkeypatch):
+    import streamlit as st
     import trials
+    st.cache_data.clear()
     monkeypatch.setattr(trials, "fetch", lambda term, *a, **k: [dict(trials.SAMPLE[0], simulated=False, nct="NCT00000001", title="Mock study")])
     at = fresh()
     click(at, "Cerca studi aperti")
@@ -100,7 +102,9 @@ def test_trials_live_path_with_mock(monkeypatch):
 
 
 def test_trial_sites_have_map_and_route_links(monkeypatch):
+    import streamlit as st
     import trials
+    st.cache_data.clear()
     mock = dict(trials.SAMPLE[0], simulated=False, nct="NCT00000002", title="Mock 2",
                 sites=[{"facility": "Ospedale A", "city": "Roma"}, {"facility": "", "city": "Bari"}])
     monkeypatch.setattr(trials, "fetch", lambda term, *a, **k: [mock])
@@ -122,3 +126,19 @@ def test_who_pills_are_map_links_and_city_is_used():
     # language switch keeps the city and still renders
     at.radio("lang_choice").set_value("en").run()
     assert not at.exception and at.session_state["city"] == "Bari"
+
+
+def test_search_tab_shows_cards_in_both_languages():
+    at = fresh()
+    at.text_input(W(at, "q")).set_value("non ho i soldi per il treno").run()
+    assert not at.exception and "Viaggiare" in blob(at) or "viagg" in blob(at).lower()
+    at.radio("lang_choice").set_value("en").run()
+    assert not at.exception and at.session_state["q"] == "non ho i soldi per il treno"
+    at.text_input(W(at, "q")).set_value("zzzz").run()
+    assert not at.exception and any("No card found" in i.value for i in at.info)
+
+
+def test_search_example_button_fills_query():
+    at = fresh()
+    click(at, "placebo")
+    assert not at.exception and at.session_state["q"].lower().startswith("cos")

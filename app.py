@@ -10,6 +10,7 @@ import streamlit as st
 import journey_content as jc
 import maps
 import printable
+import search
 import trials
 import ui
 from i18n import AIFA_URL, MINISTRY_URL, tr, trl
@@ -32,6 +33,7 @@ ss.setdefault("t_area", "cancer")
 ss.setdefault("t_free", "")
 ss.setdefault("t_age", "any")
 ss.setdefault("city", "")
+ss.setdefault("q", "")
 
 
 def cur_aud() -> str:
@@ -177,7 +179,7 @@ def run_search() -> None:
 
 def render_journey() -> None:
     ja = jc.JAUD[cur_aud()]
-    t_plan, t_tr, t_aid, t_how = st.tabs([L("tab_j_plan"), L("tab_j_trials"), L("tab_j_aid"), L("tab_how")])
+    t_plan, t_ask, t_tr, t_aid, t_how = st.tabs([L("tab_j_plan"), L("tab_search"), L("tab_j_trials"), L("tab_j_aid"), L("tab_how")])
 
     # ------------------------------------------------------------ my path
     with t_plan:
@@ -225,6 +227,27 @@ def render_journey() -> None:
                 spoken = " ".join([stg["name"][lang] + "."] + [jc.BURDEN[b]["name"][lang] + ". " + jc.BURDEN[b]["steps"][lang][0] for b in sel])
                 ui.read_aloud(spoken, lang, L("read_btn"), L("read_stop"), key="plan")
         st.caption("ℹ️ " + L("j_disc"))
+
+    # ------------------------------------------------------------ ask (retrieval-only search)
+    with t_ask:
+        st.subheader(L("s_h"))
+        st.write(L("s_p"))
+        w_text("q", L("s_label"), placeholder=L("s_ph"))
+        exs = trl(lang, "s_ex")
+        ecols = st.columns(len(exs))
+        for i, (col, ex) in enumerate(zip(ecols, exs)):
+            col.button(ex, key=f"ex_{lang}_{i}", on_click=canon_set, args=("q", ex), width="stretch")
+        st.caption("🔒 " + L("s_note"))
+        query = str(val("q")).strip()
+        if query:
+            hits = search.search(query, lang, k=5)
+            if not hits:
+                st.info(L("s_none"))
+            for _, d in hits:
+                st.markdown(f'<div class="card"><h4>{d["icon"]} {ui.esc(d["title"])}</h4><div>{ui.esc(d["text"])}</div>'
+                            f'<div style="margin-top:.4rem;opacity:.8">📂 {ui.esc(L("s_from"))}: {ui.esc(L(d["sec"]))}</div>'
+                            f'<div style="margin-top:.3rem"><b>{ui.esc(L("j_ask"))}:</b> {who_pills(d["ask"])}</div></div>',
+                            unsafe_allow_html=True)
 
     # ------------------------------------------------------------ clinical studies
     with t_tr:

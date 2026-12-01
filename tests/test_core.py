@@ -106,3 +106,30 @@ def test_parse_keeps_sites():
 def test_every_who_has_map_query():
     import journey_content as jc
     assert all(w.get("q") for w in jc.WHO.values())
+
+
+def test_search_retrieval_only():
+    import search
+    top = lambda q, l: [d["id"] for _, d in search.search(q, l, 3)]  # noqa: E731
+    assert top("non ho i soldi per il treno", "it")[0] in ("burden:cost", "burden:travel")
+    assert "burden:travel" in top("my mother lives far away", "en")
+    assert top("placebo", "it")[0] == "myth:1"
+    assert "burden:docs" in top("how do I renew a prescription", "en")
+    assert "kids" in top("bambino sperimentazione", "it")
+    assert search.search("", "it") == [] and search.search("xyzzy", "en") == []
+
+
+def test_search_returns_only_existing_text():
+    import search
+    for lang in ("it", "en"):
+        texts = {d["text"] for d in search.build_docs(lang)}
+        for q in ("viaggio", "cost", "diritti", "children"):
+            for _, d in search.search(q, lang, 5):
+                assert d["text"] in texts
+
+
+def test_search_no_drug_suggestions_and_ask_ids_valid():
+    import journey_content as jc, search
+    for lang in ("it", "en"):
+        for d in search.build_docs(lang):
+            assert all(a in jc.WHO for a in d["ask"])

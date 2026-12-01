@@ -81,3 +81,28 @@ def test_printable_plan_both_languages():
 def test_doctor_or_care_team_always_comes_first():
     for b in jc.BURDENS:
         assert jc.BURDEN[b]["ask"][0] in ("team", "gp"), b
+
+
+def test_maps_urls():
+    import maps
+    u = maps.search_url("farmacia", "Roma")
+    assert u.startswith("https://www.google.com/maps/search/?api=1") and "farmacia+Roma" in u
+    d = maps.dir_url("X, Roma, Italia", "Napoli")
+    assert "destination=" in d and "origin=Napoli" in d
+    assert "origin" not in maps.dir_url("X")
+    assert maps.site_query({"facility": "Ospedale A", "city": "Bari"}) == "Ospedale A, Bari, Italia"
+
+
+def test_parse_keeps_sites():
+    import trials
+    st = {"protocolSection": {"contactsLocationsModule": {"locations": [
+        {"country": "Italy", "city": "Roma", "facility": "Ospedale A", "status": "RECRUITING"},
+        {"country": "Italy", "city": "Roma", "facility": "Ospedale A", "status": "RECRUITING"},
+        {"country": "France", "city": "Paris", "facility": "H"}]}}}
+    p = trials.parse(st)
+    assert p["sites"] == [{"facility": "Ospedale A", "city": "Roma"}] and p["cities"] == ["Roma"]
+
+
+def test_every_who_has_map_query():
+    import journey_content as jc
+    assert all(w.get("q") for w in jc.WHO.values())

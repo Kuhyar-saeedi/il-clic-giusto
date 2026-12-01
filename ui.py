@@ -42,6 +42,8 @@ def css(size_pct: int, contrast: bool) -> str:
                padding:0 .35rem; border-radius:6px; font-size:.85rem; }}
     .pill {{ display:inline-block; border-radius:999px; padding:.15rem .7rem; margin:.15rem .25rem .15rem 0;
              background:#E6F4F1; color:#0B4F49; border:1px solid #B7DAD4; font-size:.9rem; }}
+    a.pill {{ text-decoration:none; }}
+    a.pill:hover {{ background:#CFE9E4; border-color:#0F766E; }}
     .scene {{ background:#F8FAFC; border:2px solid #CBD5E1; border-radius:18px; padding:1rem 1.2rem; font-size:1.1rem; color:#0F172A; }}
     .footer {{ color:#475569; font-size:.85rem; margin-top:1.5rem; border-top:1px solid #D7E3E1; padding-top:.8rem; }}
     .stButton>button {{ border-radius:14px; font-weight:600; min-height:2.8rem; }}

@@ -51,12 +51,15 @@ def parse(study: dict) -> dict:
     design, cond = p.get("designModule", {}), p.get("conditionsModule", {})
     elig, loc = p.get("eligibilityModule", {}), p.get("contactsLocationsModule", {})
     sponsor = p.get("sponsorCollaboratorsModule", {}).get("leadSponsor", {})
-    cities = []
+    cities, sites = [], []
     for l in loc.get("locations", []) or []:
         if l.get("country") == "Italy" and l.get("status", "RECRUITING") in ("RECRUITING", "NOT_YET_RECRUITING", "ENROLLING_BY_INVITATION"):
             c = (l.get("city") or "").strip()
             if c and c not in cities:
                 cities.append(c)
+            fac = (l.get("facility") or "").strip()
+            if c and (fac, c) not in [(x["facility"], x["city"]) for x in sites]:
+                sites.append({"facility": fac, "city": c})
     phases = design.get("phases") or ["NA"]
     return {
         "nct": ident.get("nctId", ""),
@@ -69,6 +72,7 @@ def parse(study: dict) -> dict:
         "max_age": _years(elig.get("maximumAge")),
         "sex": elig.get("sex", "ALL"),
         "cities": cities,
+        "sites": sites,
         "sponsor": sponsor.get("name", ""),
         "simulated": False,
     }

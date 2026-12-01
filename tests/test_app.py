@@ -97,3 +97,28 @@ def test_trials_live_path_with_mock(monkeypatch):
     at = fresh()
     click(at, "Cerca studi aperti")
     assert not at.exception and "Mock study" in blob(at)
+
+
+def test_trial_sites_have_map_and_route_links(monkeypatch):
+    import trials
+    mock = dict(trials.SAMPLE[0], simulated=False, nct="NCT00000002", title="Mock 2",
+                sites=[{"facility": "Ospedale A", "city": "Roma"}, {"facility": "", "city": "Bari"}])
+    monkeypatch.setattr(trials, "fetch", lambda term, *a, **k: [mock])
+    at = fresh()
+    at.text_input(W(at, "city")).set_value("Napoli").run()
+    click(at, "Cerca studi aperti")
+    assert not at.exception
+    urls = [getattr(b, "url", "") or "" for b in at.get("link_button")] if hasattr(at, "get") else []
+    assert any("maps/search" in u and "Ospedale+A" in u for u in urls)
+    assert any("maps/dir" in u and "origin=Napoli" in u for u in urls)
+
+
+def test_who_pills_are_map_links_and_city_is_used():
+    at = fresh()
+    assert "google.com/maps/search" in blob(at)
+    at.text_input(W(at, "city")).set_value("Bari").run()
+    assert not at.exception
+    assert "Bari" in blob(at) and "google.com/maps/search" in blob(at)
+    # language switch keeps the city and still renders
+    at.radio("lang_choice").set_value("en").run()
+    assert not at.exception and at.session_state["city"] == "Bari"

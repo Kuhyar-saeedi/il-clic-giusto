@@ -8,6 +8,7 @@ from __future__ import annotations
 import streamlit as st
 
 import journey_content as jc
+import maps
 import printable
 import trials
 import ui
@@ -30,6 +31,7 @@ ss.setdefault("kids", False)
 ss.setdefault("t_area", "cancer")
 ss.setdefault("t_free", "")
 ss.setdefault("t_age", "any")
+ss.setdefault("city", "")
 
 
 def cur_aud() -> str:
@@ -130,15 +132,28 @@ st.caption(L("aud_sub"))
 w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
         fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
 st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
+ci1, ci2 = st.columns([1, 2])
+with ci1:
+    w_text("city", "📍 " + L("city_label"), placeholder=L("city_ph"))
+with ci2:
+    st.caption(L("city_help"))
 
-def pills(items: list[str]) -> str:
-    return "".join(f'<span class="pill">{ui.esc(i)}</span>' for i in items)
+def who_pills(ids: list[str]) -> str:
+    """'Who to ask' pills; each one opens Google Maps on the nearest such place (city added if given)."""
+    city = str(val("city")).strip()
+    out = []
+    for w in ids:
+        d = jc.WHO[w]
+        url = ui.esc(maps.search_url(d["q"], city))
+        out.append(f'<a class="pill" href="{url}" target="_blank" rel="noopener" title="{ui.esc(L("map_open"))}">'
+                   f'{d["icon"]} {ui.esc(d[lang])} 📍</a>')
+    return "".join(out)
 
 
 def burden_card(bid: str) -> str:
     b = jc.BURDEN[bid]
     steps = "".join(f"<li>{ui.esc(s)}</li>" for s in b["steps"][lang])
-    who = pills([f"{jc.WHO[w]['icon']} {jc.WHO[w][lang]}" for w in b["ask"]])
+    who = who_pills(b["ask"])
     return (f'<div class="card"><h4>{b["icon"]} {ui.esc(b["name"][lang])}</h4>'
             f'<div style="opacity:.85"><i>{ui.esc(b["why"][lang])}</i></div>'
             f'<div style="margin-top:.5rem"><b>{ui.esc(L("j_steps"))}</b></div><ol style="margin:.2rem 0 .4rem 1.2rem;padding:0">{steps}</ol>'
@@ -186,6 +201,7 @@ def render_journey() -> None:
         else:
             stg = jc.STAGE[ss["j_stage"]]
             st.markdown(f"#### {L('j_plan_h')}")
+            st.caption("📍 " + L("map_hint"))
             st.markdown(f'<div class="card" style="border:3px solid #0F766E">🩺 <b>{ui.esc(L("j_doctor_hub"))}</b></div>',
                         unsafe_allow_html=True)
             st.markdown(ui.bullet_card(f"{stg['icon']} {L('j_stage_note_h')}", [stg["extra"][lang]]), unsafe_allow_html=True)
@@ -263,6 +279,19 @@ def render_journey() -> None:
                                 f'<div style="margin-top:.4rem">👉 {ui.esc(L("t_c_next_text"))}</div></div>', unsafe_allow_html=True)
                     if not s["simulated"]:
                         st.link_button("🔗 " + L("t_c_link"), trials.STUDY_URL.format(nct=s["nct"]), key=f"lk_{s['nct']}")
+                        sites = s.get("sites", [])[:4]
+                        if sites:
+                            st.caption("📍 " + L("t_sites_h"))
+                            origin = str(val("city")).strip()
+                            for k, site in enumerate(sites):
+                                q = maps.site_query(site)
+                                name = site["facility"] or site["city"]
+                                a, b, c = st.columns([3, 1, 1])
+                                a.markdown(f"**{name}** · {site['city']}" if site["facility"] else f"**{site['city']}**")
+                                b.link_button("🗺️ " + L("map_btn"), maps.search_url(q), key=f"m_{s['nct']}_{k}")
+                                c.link_button("🚆 " + L("route_btn"), maps.dir_url(q, origin), key=f"r_{s['nct']}_{k}")
+                    else:
+                        st.caption("📍 " + L("t_sim_nomap"))
 
     # ------------------------------------------------------------ help and savings
     with t_aid:
@@ -270,7 +299,7 @@ def render_journey() -> None:
         st.write(L("a_p"))
         cols = st.columns(2, gap="medium")
         for i, a in enumerate(jc.AIDS):
-            who = pills([f"{jc.WHO[w]['icon']} {jc.WHO[w][lang]}" for w in a["ask"]])
+            who = who_pills(a["ask"])
             cols[i % 2].markdown(f'<div class="card"><h4>{a["icon"]} {ui.esc(a["t"][lang])}</h4><div>{ui.esc(a["d"][lang])}</div>'
                                  f'<div style="margin-top:.4rem"><b>{ui.esc(L("j_ask"))}:</b> {who}</div></div>', unsafe_allow_html=True)
         st.warning(L("a_verify"))

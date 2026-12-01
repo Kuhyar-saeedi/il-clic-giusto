@@ -22,12 +22,12 @@ STAGE = {
 
 # who can help (ids used in BURDEN[..]["ask"])
 WHO = {
-    "team": {"icon": "🏥", "it": "Il centro di cura", "en": "The care centre"},
-    "gp": {"icon": "🩺", "it": "Il medico di famiglia", "en": "The family doctor"},
-    "urp": {"icon": "🏛️", "it": "L'URP della ASL", "en": "The ASL's URP office"},
-    "pharm": {"icon": "💊", "it": "Il farmacista", "en": "The pharmacist"},
-    "patronato": {"icon": "📎", "it": "Un patronato o CAF", "en": "A patronato or CAF"},
-    "assoc": {"icon": "🤝", "it": "Un'associazione di pazienti", "en": "A patient association"},
+    "team": {"q": "ospedale", "icon": "🏥", "it": "Il centro di cura", "en": "The care centre"},
+    "gp": {"q": "medico di famiglia", "icon": "🩺", "it": "Il medico di famiglia", "en": "The family doctor"},
+    "urp": {"q": "URP ASL", "icon": "🏛️", "it": "L'URP della ASL", "en": "The ASL's URP office"},
+    "pharm": {"q": "farmacia", "icon": "💊", "it": "Il farmacista", "en": "The pharmacist"},
+    "patronato": {"q": "patronato CAF", "icon": "📎", "it": "Un patronato o CAF", "en": "A patronato or CAF"},
+    "assoc": {"q": "associazione pazienti", "icon": "🤝", "it": "Un'associazione di pazienti", "en": "A patient association"},
 }
 
 BURDENS = ["understand", "docs", "cost", "travel", "plan", "support"]

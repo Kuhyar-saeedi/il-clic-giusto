@@ -53,8 +53,14 @@ ss.setdefault("res", None)
 ss.setdefault("run", False)
 
 
+def cur_aud() -> str:
+    """Selected audience key; falls back to 'adult' if the widget state is ever missing/stale."""
+    v = ss.get("aud")
+    return v if v in content.AUD else "adult"
+
+
 def on_aud() -> None:
-    a = content.AUD[ss["aud"]]
+    a = content.AUD[cur_aud()]
     ss["size_choice"] = SIZES.index(a["scale"])
     ss["read_on"] = a["read"]
     ss["res"] = None
@@ -66,7 +72,7 @@ def reset_quiz() -> None:
 
 
 def use_example() -> None:
-    ss["msg"] = content.AUD[ss["aud"]]["example"][ss["lang_choice"]]
+    ss["msg"] = content.AUD[cur_aud()]["example"][ss["lang_choice"]]
     ss["run"] = True
 
 
@@ -75,7 +81,7 @@ def clear_text() -> None:
 
 
 def answer(says_trust: bool) -> None:
-    ids = content.AUD[ss["aud"]]["quiz"]
+    ids = content.AUD[cur_aud()]["quiz"]
     q = content.QUIZ[ids[ss["q_idx"]]]
     ok = says_trust == q["trust"]
     ss["q_ans"] = ok
@@ -118,7 +124,7 @@ with st.container():
     st.radio(L("aud_h"), content.AUDIENCES, key="aud", horizontal=True, on_change=on_aud,
              label_visibility="collapsed",
              format_func=lambda a: f"{content.AUD[a]['icon']} {content.AUD[a]['name'][lang]}")
-    aud = content.AUD[ss["aud"]]
+    aud = content.AUD[cur_aud()]
     st.caption(f"💬 {aud['tag'][lang]}")
     with st.expander(f"🎯 {L('sit_h')}"):
         st.caption(L("sit_sub"))

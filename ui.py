@@ -139,3 +139,29 @@ document.getElementById("stop-{key}").onclick = () => window.speechSynthesis.can
 def bullet_card(title: str, items: list[str]) -> str:
     li = "".join(f"<li>{esc(i)}</li>" for i in items)
     return f'<div class="card"><h4>{esc(title)}</h4><ul style="margin:.2rem 0 0 1.1rem;padding:0">{li}</ul></div>'
+
+
+def journey_map(stations: list[dict], marks: dict[int, list[str]], lang: str, contrast: bool = False) -> str:
+    """Minimal horizontal route: 5 stations; emoji badges mark where the chosen burdens usually weigh."""
+    ink = "#000" if contrast else "#0F172A"
+    teal = "#0F766E"
+    n = len(stations)
+    xs = [90 + i * (720 / (n - 1)) for i in range(n)]
+    parts = [f'<svg viewBox="0 0 900 230" role="img" aria-label="{esc(stations[0]["name"][lang])} → {esc(stations[-1]["name"][lang])}" '
+             f'xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:auto">',
+             f'<line x1="{xs[0]}" y1="110" x2="{xs[-1]}" y2="110" stroke="{teal}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>']
+    for i, (x, st_) in enumerate(zip(xs, stations)):
+        hit = bool(marks.get(i))
+        fill = "#FEF3C7" if hit else "#FFFFFF"
+        stroke = "#B45309" if hit else teal
+        parts.append(f'<circle cx="{x:.0f}" cy="110" r="34" fill="{fill}" stroke="{stroke}" stroke-width="{5 if hit else 3}"/>')
+        parts.append(f'<text x="{x:.0f}" y="121" text-anchor="middle" font-size="30">{st_["icon"]}</text>')
+        parts.append(f'<text x="{x:.0f}" y="172" text-anchor="middle" font-size="16" font-weight="700" fill="{ink}">{esc(st_["name"][lang])}</text>')
+        parts.append(f'<text x="{x:.0f}" y="193" text-anchor="middle" font-size="13" fill="{ink}">{esc(st_["sub"][lang])}</text>')
+        for j, em in enumerate(marks.get(i, [])[:3]):
+            bx = x + (j - (len(marks[i][:3]) - 1) / 2) * 42
+            parts.append(f'<circle cx="{bx:.0f}" cy="40" r="19" fill="#B45309"/>')
+            parts.append(f'<text x="{bx:.0f}" y="48" text-anchor="middle" font-size="20">{em}</text>')
+            parts.append(f'<line x1="{bx:.0f}" y1="59" x2="{x:.0f}" y2="76" stroke="#B45309" stroke-width="2"/>')
+    parts.append("</svg>")
+    return "".join(parts)

@@ -11,8 +11,11 @@ import content
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
-def fresh():
-    return AppTest.from_file(APP, default_timeout=90).run()
+def fresh(mode="safe"):
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    if mode != "journey":
+        at.radio(key="mode").set_value(mode).run()
+    return at
 
 
 def click(at, label_part):
@@ -83,4 +86,58 @@ def test_english_interface_labels():
     at = fresh()
     at.radio(key="lang_choice").set_value("en").run()
     assert "Before you click, check." in html_blob(at)
+    assert not at.exception
+
+
+# ------------------------------------------------------------------ Ultimo Miglio (Challenge 01)
+def test_journey_default_mode_renders_plan():
+    at = fresh("journey")
+    assert not at.exception
+    assert len(at.tabs) == 4
+    blob = html_blob(at)
+    assert "<svg" in blob and "piano" in blob.lower()
+
+
+def test_journey_all_burdens_both_languages_and_audiences():
+    for lang in ("it", "en"):
+        for aud in content.AUDIENCES:
+            at = fresh("journey")
+            at.radio(key="lang_choice").set_value(lang).run()
+            at.radio(key="aud").set_value(aud).run()
+            at.multiselect(key="j_burdens").set_value(["understand", "docs", "cost", "travel", "plan", "support"]).run()
+            assert not at.exception, (lang, aud)
+
+
+def test_journey_no_burden_asks_to_pick():
+    at = fresh("journey")
+    at.multiselect(key="j_burdens").set_value([]).run()
+    assert not at.exception and at.info
+
+
+def test_trials_search_falls_back_to_simulated_without_network(monkeypatch):
+    import trials
+
+    def boom(*a, **k):
+        raise OSError("no network")
+    monkeypatch.setattr(trials, "fetch", boom)
+    at = fresh("journey")
+    click(at, "Cerca studi aperti")
+    assert not at.exception
+    assert "SIMULATI" in " ".join(c.value for c in at.caption)
+
+
+def test_trials_search_live_path_with_mock(monkeypatch):
+    import trials
+    monkeypatch.setattr(trials, "fetch", lambda term, *a, **k: [dict(trials.SAMPLE[0], simulated=False, nct="NCT00000001", title="Mock study")])
+    at = fresh("journey")
+    click(at, "Cerca studi aperti")
+    assert not at.exception
+    assert "Mock study" in html_blob(at)
+
+
+def test_switch_modes_back_and_forth():
+    at = fresh("journey")
+    at.radio(key="mode").set_value("safe").run()
+    at.radio(key="mode").set_value("journey").run()
+    at.radio(key="mode").set_value("safe").run()
     assert not at.exception

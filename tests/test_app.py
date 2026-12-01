@@ -38,7 +38,7 @@ def blob(at):
 def test_renders_plan_with_map():
     at = fresh()
     assert not at.exception
-    assert len(at.tabs) == 5
+    assert len(at.tabs) == 4
     assert 'class="stepper"' in blob(at) and "<svg" not in blob(at)  # first page is light: no map yet
     go(at, 4)
     assert not at.exception and "<svg" in blob(at) and "piano" in blob(at).lower()
@@ -80,7 +80,7 @@ def test_all_burdens_all_audiences_both_languages():
         for aud in jc.AUDIENCES:
             at = fresh()
             at.radio(key="lang_choice").set_value(lang).run()
-            at.radio(key=W(at, "aud")).set_value(aud).run()
+            at.button_group(key=W(at, "aud")).set_value(aud).run()
             go(at, 3)
             at.button_group(key=W(at, "j_burdens")).set_value(list(jc.BURDENS)).run()
             go(at, 4)
@@ -101,7 +101,7 @@ def test_no_burden_asks_to_pick():
 
 def test_senior_profile_enlarges_text_and_enables_read_aloud():
     at = fresh()
-    at.radio(key=W(at, "aud")).set_value("senior").run()
+    at.button_group(key=W(at, "aud")).set_value("senior").run()
     assert at.radio(key=W(at, "size_choice")).value == 2
     assert at.toggle(key=W(at, "read_on")).value is True
 
@@ -115,7 +115,7 @@ def test_high_contrast_css():
 def test_language_switch_keeps_state():
     """Regression: switching language changed widget identities and crashed the app on Streamlit Cloud."""
     at = fresh()
-    at.radio(key=W(at, "aud")).set_value("senior").run()
+    at.button_group(key=W(at, "aud")).set_value("senior").run()
     go(at, 3)
     at.button_group(key=W(at, "j_burdens")).set_value(["docs", "support"]).run()
     for lang in ("en", "it", "en"):
@@ -125,8 +125,10 @@ def test_language_switch_keeps_state():
         assert at.radio(key=W(at, "size_choice")).value == 2
         assert at.button_group(key=W(at, "j_burdens")).value == ["docs", "support"]
     go(at, 0)
-    assert at.radio(key=W(at, "aud")).value == "senior"
-    assert "Before you click" not in blob(at) and "Care reaches you" in blob(at)
+    assert at.button_group(key=W(at, "aud")).value == "senior"
+    at.session_state["view"] = "about"
+    at.run()
+    assert not at.exception and "Care reaches you" in blob(at)
 
 
 def test_trials_fall_back_to_simulated_without_network(monkeypatch):
@@ -237,3 +239,18 @@ def test_intent_box_unrecognised_stays_on_step_one_and_en_works():
     at.text_input(W(at, "intent")).set_value("My father has been in treatment for years, the paperwork is exhausting").run()
     click(at, "Create my plan")
     assert not at.exception and at.session_state["step"] == 4 and at.session_state["j_stage"] == "ongoing"
+
+
+def test_about_page_from_menu_has_notes_and_links_and_no_footer():
+    at = fresh()
+    assert 'class="footer"' not in blob(at)  # footer removed from the main pages
+    click(at, "Chi siamo")
+    assert at.session_state["view"] == "about" and not at.exception
+    urls = [getattr(x, "url", "") or "" for x in at.get("link_button")]
+    assert any("salute.gov.it" in u for u in urls) and any("github.com/Kuhyar-saeedi" in u for u in urls)
+    assert "Team 14" in blob(at) and "Licenza MIT" in blob(at)
+    click(at, "Indietro")
+    assert at.session_state["view"] == "main" and len(at.tabs) == 4
+    at.radio("lang_choice").set_value("en").run()
+    click(at, "About and information")
+    assert not at.exception and "MIT licence" in blob(at)

@@ -39,6 +39,7 @@ ss.setdefault("city", "")
 ss.setdefault("q", "")
 ss.setdefault("step", 0)
 ss.setdefault("nav", "overview")
+ss.setdefault("view", "main")
 ss.setdefault("intent", "")
 ss.setdefault("ix_miss", False)
 
@@ -52,6 +53,10 @@ def go_step(n: int) -> None:
         ss.pop("ix", None)
     if n == LAST:
         ss["nav"] = "overview"
+
+
+def set_view(v: str) -> None:
+    ss["view"] = v
 
 
 def set_nav(item: str) -> None:
@@ -124,6 +129,12 @@ def w_pills(name, label, options, fmt=str, **kw):
                     on_change=_sync(name), format_func=fmt, **kw)
 
 
+def w_choice(name, label, options, fmt=str, extra=None, **kw):
+    """Single choice shown as bordered boxes (one always selected)."""
+    return st.pills(label, options, selection_mode="single", default=ss[name] if ss[name] in options else options[0], required=True,
+                    key=_wk(name), on_change=_sync(name, extra), format_func=fmt, **kw)
+
+
 def w_toggle(name, label):
     return st.toggle(label, value=bool(ss[name]), key=_wk(name), on_change=_sync(name))
 
@@ -167,6 +178,7 @@ with st.container(key="menu"):
         w_radio("size_choice", L("tb_size"), [0, 1, 2], fmt=lambda i: opts[i])
         w_toggle("contrast", L("tb_contrast"))
         w_toggle("read_on", L("tb_read"))
+        st.button("ℹ️ " + L("about_btn"), key=f"about_btn_{lang}", on_click=set_view, args=("about",), width="stretch")
 
 st.markdown(ui.compact(L("app_title"), L("app_sub")), unsafe_allow_html=True)
 
@@ -209,14 +221,20 @@ def run_search() -> None:
 
 
 def nav_row(step: int, sel: list[str]) -> None:
-    n1, n2, _n3 = st.columns([1, 1, 3])
-    if step > 0:
+    if step >= LAST:  # last page: back / restart at the top (the bottom has the topic icon bar)
+        n1, n2, _n3 = st.columns([1, 1, 3])
         n1.button("← " + L("wz_back"), key=f"wz_back_{lang}_{step}", on_click=go_step, args=(step - 1,), width="stretch")
-    if step < LAST:
-        (n1 if step == 0 else n2).button(L("wz_next") + " →", key=f"wz_next_{lang}_{step}", type="primary", on_click=go_step,
-                                         args=(step + 1,), disabled=(step == 3 and not sel), width="stretch")
-    else:
         n2.button("↺ " + L("wz_restart"), key=f"wz_restart_{lang}", on_click=go_step, args=(0,), width="stretch")
+        return
+    try:
+        bar = st.container(key="stepnav", horizontal=True)
+    except TypeError:
+        bar = st.container(key="stepnav")
+    with bar:  # fixed at the bottom of the screen, easy to reach with the thumb
+        if step > 0:
+            st.button("← " + L("wz_back"), key=f"wz_back_{lang}_{step}", on_click=go_step, args=(step - 1,))
+        st.button(L("wz_next") + " →", key=f"wz_next_{lang}_{step}", type="primary", on_click=go_step, args=(step + 1,),
+                  disabled=(step == 3 and not sel))
 
 
 def doctor_hub() -> None:
@@ -297,13 +315,13 @@ def bottom_nav(items: list[str], active: str) -> None:
 
 def render_plan() -> None:
     step = min(max(int(ss.get("step", 0)), 0), LAST)
-    st.markdown(ui.stepper([L(f"wz_s{i}") for i in range(1, 6)], step), unsafe_allow_html=True)
+    st.markdown(ui.stepper([L(f"wz_s{i}") for i in range(1, 6)], step, ["🙋", "📍", "🚦", "⚖️", "🗺️"]), unsafe_allow_html=True)
     sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
 
     if step == 0:
         st.markdown(f"#### {L('aud_h')}")
         st.caption(L("aud_sub"))
-        w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
+        w_choice("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, label_visibility="collapsed",
                 fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
         st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
         with st.expander("✨ " + L("ix_h")):
@@ -321,7 +339,7 @@ def render_plan() -> None:
         st.caption(L("city_help"))
     elif step == 2:
         st.markdown(f"#### {L('j_stage_h')}")
-        w_radio("j_stage", L("j_stage_h"), jc.STAGES, label_visibility="collapsed",
+        w_choice("j_stage", L("j_stage_h"), jc.STAGES, label_visibility="collapsed",
                 fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
     elif step == 3:
         st.markdown(f"#### {L('j_burden_h')}")
@@ -344,10 +362,8 @@ def render_plan() -> None:
             else:
                 plan_burden(nav)
             bottom_nav(["overview"] + sel, nav)
-        st.caption("ℹ️ " + L("j_disc"))
         return
     nav_row(step, sel)
-    st.caption("ℹ️ " + L("j_disc"))
 
 
 def render_journey() -> None:
@@ -355,7 +371,7 @@ def render_journey() -> None:
         icon, name = L(key).split(" ", 1)
         return f"{icon}\n{name}"
 
-    t_plan, t_ask, t_tr, t_aid, t_how = st.tabs([tab_label(k) for k in ("tab_j_plan", "tab_search", "tab_j_trials", "tab_j_aid", "tab_how")])
+    t_plan, t_ask, t_tr, t_aid = st.tabs([tab_label(k) for k in ("tab_j_plan", "tab_search", "tab_j_trials", "tab_j_aid")])
 
     # ------------------------------------------------------------ my path
     with t_plan:
@@ -464,22 +480,25 @@ def render_journey() -> None:
         for col, src in zip(cols, jc.SOURCES):
             col.link_button(src["name"], src["url"], help=src["d"][lang])
 
-    # ------------------------------------------------------------ how it works
-    with t_how:
-        st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_j_h"), L("hero_j_p"),
-                            [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
-        st.subheader(L("how_j_h"))
-        h_a, h_b = st.columns(2, gap="medium")
-        h_a.markdown(ui.bullet_card("⚙️ " + L("how_j_h"), trl(lang, "how_j")), unsafe_allow_html=True)
-        h_b.markdown(ui.bullet_card("🚀 " + L("scale_j_h"), trl(lang, "scale_j")), unsafe_allow_html=True)
-        st.caption("ℹ️ " + L("j_disc"))
+
+def render_about() -> None:
+    st.button("← " + L("wz_back"), key=f"about_back_{lang}", on_click=set_view, args=("main",))
+    st.markdown(ui.hero(L("app_sub"), L("app_title"), L("hero_j_h"), L("hero_j_p"),
+                        [L("chip_private"), L("chip_official"), L("chip_doctor"), L("chip_bi")]), unsafe_allow_html=True)
+    st.subheader(L("about_h"))
+    h_a, h_b = st.columns(2, gap="medium")
+    h_a.markdown(ui.bullet_card("⚙️ " + L("how_j_h"), trl(lang, "how_j")), unsafe_allow_html=True)
+    h_b.markdown(ui.bullet_card("🚀 " + L("scale_j_h"), trl(lang, "scale_j")), unsafe_allow_html=True)
+    st.markdown(ui.bullet_card("ℹ️ " + L("about_notes_h"), [L("j_disc"), L("foot_disc")]), unsafe_allow_html=True)
+    st.markdown(f"**{L('foot_links')}**")
+    l1, l2, l3, l4 = st.columns(4)
+    l1.link_button("salute.gov.it", MINISTRY_URL, width="stretch")
+    l2.link_button("aifa.gov.it", AIFA_URL, width="stretch")
+    l3.link_button("clinicaltrials.gov", "https://clinicaltrials.gov", width="stretch")
+    l4.link_button("💻 " + L("about_code"), "https://github.com/Kuhyar-saeedi/il-clic-giusto", width="stretch")
 
 
-
-render_journey()
-
-st.markdown(
-    f'<div class="footer">{ui.esc(L("foot_disc"))}<br>{ui.esc(L("foot_links"))}: '
-    f'<a href="{MINISTRY_URL}" target="_blank">salute.gov.it</a> · '
-    f'<a href="{AIFA_URL}" target="_blank">aifa.gov.it</a> · '
-    f'<a href="https://clinicaltrials.gov" target="_blank">clinicaltrials.gov</a></div>', unsafe_allow_html=True)
+if ss.get("view") == "about":
+    render_about()
+else:
+    render_journey()

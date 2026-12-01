@@ -1,51 +1,52 @@
-# Farmaci online sicuri · Safe Medicines Online
+# 🛡️ Il clic giusto · The Right Click
 
-Beautiful Hack 2026 · Challenge 02 "Farmaci Online Sicuri: il clic giusto"
+**Beautiful Hack 2026 – Challenge 02: "Farmaci Online Sicuri: il clic giusto"**
+Team 14 – Kuhyar Saeedi, Daniel Mahmoody, Mahyar Emami, Davoud Jokar
 
-A simple, bilingual (Italian/English) web app that helps people **recognise authorised online channels** and **spot warning signs in offers, ads and social messages before buying**, and that raises awareness among young people and families.
+Bilingual (Italian / English) web app that helps people of every age tell trustworthy online medicine sellers from scams. Paste a message, an ad or a website address and get a clear 0–100 risk level, the reasons in plain words, and what to do next.
 
-> Information tool only. It gives no medical advice, never suggests, compares or doses medicines, and does not replace the doctor or the pharmacist. In an emergency call 112.
+> Educational prototype. Not medical advice and not a guarantee. All shops in the sample list are **simulated** (`.example` domains). No real medicine, brand or company names. No personal or health data is collected or stored.
 
-## The problem
-More and more people look for and buy medicines online, but most illegal listings go unrecognised. People with little digital confidence need a clear answer in seconds, not a legal guide.
+## Who it is for
+| Profile | What changes |
+|---|---|
+| 🎧 Young people | Social/chat/influencer scenarios, "show it to a trusted adult" nudge, quiz on DMs and discount codes |
+| 🧑‍💼 Adults | Ads, fake "refill" emails, shortages and advance-payment tricks |
+| 🧓 Over 65 | Larger text and read-aloud by default, calm wording, SMS/email scenarios, "show it to a relative or pharmacist" |
+| 👨‍👩‍👧 Families & carers | Conversation starters, a printable sheet, a shared quiz |
 
-## What it does
-1. **Check a seller** – looks a shop name or address up in a registry and always sends the user to the official Ministry of Health list for the real check, together with a five-point "before you buy" checklist.
-2. **Check an offer** – paste an ad, message or social post; a transparent rule engine highlights warning signs (no prescription, miracle claims, pressure to hurry, risky payment, private contact, hidden origin, unusually large discount) and explains each one in plain language. It never says an offer is "safe".
-3. **Spot the fake** – a short quiz with simulated listings that teaches the same signs, with an explanation after every answer.
+Optional **situations** (daily therapy, everyday ailments, weight/skin/hair, sensitive matters, new or hard-to-find therapies) add targeted tips. Users never state a condition and nothing is stored.
 
-## Accessibility
-Large text, three tabs, one action per screen, plain verdicts, Italian by default with an English toggle, no sign-up, no personal data collected.
+**Accessibility:** language switch IT/EN, 3 text sizes, high-contrast mode, read-aloud (browser speech synthesis), results never rely on colour alone (icon + text + number).
 
-## How it respects the hackathon rules
-- **Non-commercial, no brands:** no company, product or medicine names; no prices compared; nothing is sold or recommended.
-- **Official sources, no accusations:** the seller check points to the Ministry of Health's official list. All shops and sites in the demo and quiz are **simulated** (reserved `.example` domains); no real website is judged.
-- **Not diagnostic, not a substitute:** no symptoms, no eligibility, no medicine advice; every screen refers to the pharmacist or doctor.
-- **Open or synthetic data:** no health data is processed at all.
-- **Open source, non-commercial licence:** [PolyForm Noncommercial 1.0.0](LICENSE).
-- **Written during the hackathon.**
+## How the score works
+Three independent, explainable checks, combined with a noisy-OR:
+1. **Transparent rules** – 9 signals (no prescription, no doctor, secret cure, miracle claims, urgency, risky payment, private channel, hidden origin, huge discount) in IT and EN. Generic signals count only when the text is about medicines/health, to avoid false alarms (e.g. a shoe discount).
+2. **Address heuristics** – IP/numeric hosts, punycode, hyphens/digits, offer keywords, risky TLDs, missing https. Offline: sites are never visited.
+3. **Text model** – TF-IDF (words + character n-grams) + logistic regression, trained at start-up from `data/synthetic_train.csv` (3,200 bilingual synthetic messages, including "polite" scams and hard-negative legitimate texts). Shows the words that weigh most.
+
+A seller found in the registry lowers the score but never cancels the text signals. Levels: low < 25, caution < 55, high ≥ 55.
+
+## Honest evaluation (`python train.py` → `data/metrics.json`)
+- Grouped cross-validation on synthetic data (whole sentence templates held out): accuracy 98.9 %, precision 100 %, recall 97.8 %.
+- 46 hand-written examples never used for training: rules-only F1 0.88, model-only F1 0.96, combined F1 0.96 (22 TN, 2 FP, 0 FN, 22 TP). The two false positives are shown on purpose in the app.
+- Data is synthetic and the hand-written set is small: this shows the method works, not that it is ready for real-world use.
 
 ## Run it
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
-pytest            # 11 tests: rules, registry lookup, UI flows in both languages
 ```
+Tests: `pip install pytest && python -m pytest -q`. Regenerate data and metrics: `python train.py`.
 
-## Technology
-Python, Streamlit, a rule-based detector with explainable signals (regular expressions in Italian and English), CSV registry, pytest with Streamlit's AppTest.
+## Layout
+`app.py` UI · `ui.py` CSS/gauge/cards · `content.py` audiences, situations, quiz · `i18n.py` strings IT/EN · `scoring.py` · `redflags.py` · `urlcheck.py` · `model.py` · `synth.py` · `registry.py` · `printable.py` · `data/` · `tests/`
 
-## Scalability and next steps
-- `data/registry_sample.csv` is a drop-in placeholder: load an export of the official lists (same lookup logic) and the seller check works on real data.
-- Rules live in one list in `redflags.py` with a weight and a plain-language explanation each; adding a language or a signal is a few lines. A text classifier trained on synthetic examples can be added next to the rules while keeping the explanations.
-- Strings are separated in `i18n.py`, so more languages and a larger quiz can be added without touching the logic.
-- Possible follow-ups, co-designed with patient associations and pharmacists: a browser extension and a mobile-friendly kiosk mode for pharmacies and schools.
+## Limits and scaling
+Analyses only pasted text and addresses; the registry is a simulation. Next steps: plug in the official list of authorised sites (Ministry of Health), kits for pharmacies/schools/patient associations, browser extension and messaging bot, more languages, opt-in user reports to retrain.
 
-## Limitations
-Rules can miss new scam wording, and "no signs found" is never a guarantee of safety. The registry in this repo is a simulated sample.
-
-## Team
-Team 14 – Kuhyar Saeedi, Daniel Mahmoody, Mahyar Emami, Davoud Jokar
+## Official links
+[Ministero della Salute – vendita online](https://www.salute.gov.it/new/it/tema/farmacie/autorizzazione-alla-vendita-line/) · [AIFA – contrasto al crimine farmaceutico](https://www.aifa.gov.it/it/web/guest/contrasto-al-crimine-farmaceutico) · [Polizia Postale](https://www.commissariatodips.it)
 
 ## Licence
-PolyForm Noncommercial License 1.0.0 – see [LICENSE](LICENSE).
+PolyForm Noncommercial 1.0.0

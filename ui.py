@@ -26,6 +26,16 @@ def css(size_pct: int, contrast: bool) -> str:
     .hero .brand {{ font-weight: 700; letter-spacing:.02em; opacity:.95; font-size:1rem; }}
     .hero h1 {{ color:#fff; font-size: 2.2rem; line-height:1.15; margin:.25rem 0 .5rem 0; padding:0; }}
     .hero p {{ color:#F0FDFA; font-size:1.05rem; margin:0 0 .8rem 0; max-width: 46rem; }}
+    .stepper {{ display:flex; align-items:center; gap:.4rem; margin:.2rem 0 1rem 0; }}
+    .stepper .bar {{ flex:1; height:3px; background:#CBD5E1; border-radius:3px; }}
+    .stp {{ display:flex; align-items:center; gap:.45rem; }}
+    .stp .dot {{ width:2rem; height:2rem; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+                font-weight:700; background:#E2E8F0; color:#334155; }}
+    .stp .lab {{ font-weight:600; color:#475569; }}
+    .stp.now .dot {{ background:#0F766E; color:#fff; box-shadow:0 0 0 4px #B7DAD4; }}
+    .stp.now .lab {{ color:#0F172A; }}
+    .stp.done .dot {{ background:#0F766E; color:#fff; }}
+    @media (max-width: 640px) {{ .stp .lab {{ display:none; }} .stp.now .lab {{ display:inline; }} }}
     .stats {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; margin:.4rem 0 .8rem 0; }}
     .stat {{ background:linear-gradient(135deg,#F0FDFA,#fff); border:1px solid #B7DAD4; border-radius:18px; padding:.7rem 1rem; text-align:center; }}
     .stat b {{ display:block; font-size:2.1rem; line-height:1.1; color:#0F766E; }}
@@ -65,12 +75,22 @@ def css(size_pct: int, contrast: bool) -> str:
         .hero, .hero p, .hero h1, .hero .brand, .hero .chip { color:#fff !important; }
         .chip { background:#000 !important; border-color:#fff !important; }
         .pill, a.pill { background:#fff !important; color:#000 !important; border:2px solid #000 !important; }
+        .stp .dot { background:#fff !important; color:#000 !important; border:3px solid #000; }
+        .stp.now .dot, .stp.done .dot { background:#000 !important; color:#fff !important; }
         .stat, .help { background:#fff !important; border:3px solid #000 !important; }
         .stat b, .stat span { color:#000 !important; }
         .stButton>button { border:3px solid #000 !important; background:#FFE600 !important; color:#000 !important; }
         a { color:#0000EE !important; text-decoration:underline !important; }
         """
     return f"<style>{base}</style>"
+
+
+def stepper(labels: list[str], cur: int) -> str:
+    out = []
+    for i, lab in enumerate(labels):
+        cls = "done" if i < cur else ("now" if i == cur else "")
+        out.append(f'<div class="stp {cls}"><span class="dot">{"✓" if i < cur else i + 1}</span><span class="lab">{esc(lab)}</span></div>')
+    return '<div class="stepper">' + '<div class="bar"></div>'.join(out) + '</div>'
 
 
 def stats(items: list[tuple[str, str]]) -> str:

@@ -36,6 +36,11 @@ ss.setdefault("t_free", "")
 ss.setdefault("t_age", "any")
 ss.setdefault("city", "")
 ss.setdefault("q", "")
+ss.setdefault("step", 0)
+
+
+def go_step(n: int) -> None:
+    ss["step"] = n
 
 
 def cur_aud() -> str:
@@ -130,18 +135,6 @@ with c3:
 with c4:
     w_toggle("read_on", L("tb_read"))
 
-# ---------------------------------------------------------------- audience
-st.markdown(f"#### {L('aud_h')}")
-st.caption(L("aud_sub"))
-w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
-        fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
-st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
-ci1, ci2 = st.columns([1, 2])
-with ci1:
-    w_text("city", "📍 " + L("city_label"), placeholder=L("city_ph"))
-with ci2:
-    st.caption(L("city_help"))
-
 def who_pills(ids: list[str]) -> str:
     """'Who to ask' pills; each one opens Google Maps on the nearest such place (city added if given)."""
     city = str(val("city")).strip()
@@ -185,64 +178,91 @@ def render_journey() -> None:
 
     # ------------------------------------------------------------ my path
     with t_plan:
-        st.markdown(f"#### {L('j_stage_h')}")
-        w_radio("j_stage", L("j_stage_h"), jc.STAGES, horizontal=True, label_visibility="collapsed",
-                fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
-        st.markdown(f"#### {L('j_burden_h')}")
-        w_multi("j_burdens", L("j_burden_h"), jc.BURDENS, label_visibility="collapsed",
-                fmt=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
-        st.caption(L("j_privacy"))
+        step = min(max(int(ss.get("step", 0)), 0), 3)
+        st.markdown(ui.stepper([L("wz_s1"), L("wz_s2"), L("wz_s3"), L("wz_s4")], step), unsafe_allow_html=True)
         sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
-        marks: dict[int, list[str]] = {}
-        for b in sel:
-            marks.setdefault(jc.BURDEN[b]["station"], []).append(jc.BURDEN[b]["icon"])
-        st.markdown(f"##### {L('j_map_h')}")
-        st.markdown(ui.journey_map(jc.STATIONS, marks, lang, ss["contrast"]), unsafe_allow_html=True)
-        st.caption(L("j_map_help"))
 
-        if not sel:
-            st.info(L("j_burden_none"))
+        if step == 0:
+            st.markdown(f"#### {L('aud_h')}")
+            st.caption(L("aud_sub"))
+            w_radio("aud", L("aud_h"), jc.AUDIENCES, extra=on_aud, horizontal=True, label_visibility="collapsed",
+                    fmt=lambda a: f"{jc.AUD[a]['icon']} {jc.AUD[a]['name'][lang]}")
+            st.caption(f"💬 {jc.JAUD[cur_aud()]['tag'][lang]}")
+            ci1, ci2 = st.columns([1, 2])
+            with ci1:
+                w_text("city", "📍 " + L("city_label"), placeholder=L("city_ph"))
+            with ci2:
+                st.caption(L("city_help"))
+        elif step == 1:
+            st.markdown(f"#### {L('j_stage_h')}")
+            w_radio("j_stage", L("j_stage_h"), jc.STAGES, horizontal=True, label_visibility="collapsed",
+                    fmt=lambda s: f"{jc.STAGE[s]['icon']} {jc.STAGE[s]['name'][lang]}")
+        elif step == 2:
+            st.markdown(f"#### {L('j_burden_h')}")
+            w_multi("j_burdens", L("j_burden_h"), jc.BURDENS, label_visibility="collapsed",
+                    fmt=lambda b: f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}")
+            st.caption(L("j_privacy"))
+            sel = [b for b in jc.BURDENS if b in ss["j_burdens"]]
+            if not sel:
+                st.info(L("j_burden_none"))
         else:
-            stg = jc.STAGE[ss["j_stage"]]
-            st.markdown(f"#### {L('j_plan_h')}")
-            st.caption("📍 " + L("map_hint"))
-            n_who = len({w for b in sel for w in jc.BURDEN[b]["ask"]})
-            n_steps = sum(len(jc.BURDEN[b]["steps"][lang]) for b in sel)
-            st.markdown(ui.stats([(str(len(sel)), L("stat_burdens")), (str(n_who), L("stat_who")),
-                                  (str(len(sel)), L("stat_q")), (str(n_steps), L("stat_steps"))]), unsafe_allow_html=True)
-            st.markdown(f'<div class="card" style="border:3px solid #0F766E">🩺 <b>{ui.esc(L("j_doctor_hub"))}</b></div>',
-                        unsafe_allow_html=True)
-            st.markdown(ui.bullet_card(f"{stg['icon']} {L('j_stage_note_h')}", [stg["extra"][lang]]), unsafe_allow_html=True)
-            cols = st.columns(2, gap="medium")
-            for i, b in enumerate(sel):
-                cols[i % 2].markdown(burden_card(b), unsafe_allow_html=True)
-            qs = [jc.BURDEN[b]["q"][lang] for b in sel]
-            bring = [jc.BURDEN[b]["bring"][lang] for b in sel]
-            q1, q2, q3 = st.columns(3, gap="medium")
-            q1.markdown(ui.bullet_card("❓ " + L("j_q_h"), qs), unsafe_allow_html=True)
-            q2.markdown(ui.bullet_card("🎒 " + L("j_bring_h"), bring), unsafe_allow_html=True)
-            q3.markdown(ui.bullet_card("💛 " + L("j_tips_h"), ja["tips"][lang]), unsafe_allow_html=True)
+            if not sel:
+                st.info(L("j_burden_none"))
+            else:
+                stg = jc.STAGE[ss["j_stage"]]
+                st.markdown(f"#### {L('j_plan_h')}")
+                marks: dict[int, list[str]] = {}
+                for b_ in sel:
+                    marks.setdefault(jc.BURDEN[b_]["station"], []).append(jc.BURDEN[b_]["icon"])
+                st.markdown(ui.journey_map(jc.STATIONS, marks, lang, ss["contrast"]), unsafe_allow_html=True)
+                st.caption(L("j_map_help"))
+                st.caption("📍 " + L("map_hint"))
+                n_who = len({w for b in sel for w in jc.BURDEN[b]["ask"]})
+                n_steps = sum(len(jc.BURDEN[b]["steps"][lang]) for b in sel)
+                st.markdown(ui.stats([(str(len(sel)), L("stat_burdens")), (str(n_who), L("stat_who")),
+                                      (str(len(sel)), L("stat_q")), (str(n_steps), L("stat_steps"))]), unsafe_allow_html=True)
+                st.markdown(f'<div class="card" style="border:3px solid #0F766E">🩺 <b>{ui.esc(L("j_doctor_hub"))}</b></div>',
+                            unsafe_allow_html=True)
+                st.markdown(ui.bullet_card(f"{stg['icon']} {L('j_stage_note_h')}", [stg["extra"][lang]]), unsafe_allow_html=True)
+                cols = st.columns(2, gap="medium")
+                for i, b in enumerate(sel):
+                    cols[i % 2].markdown(burden_card(b), unsafe_allow_html=True)
+                qs = [jc.BURDEN[b]["q"][lang] for b in sel]
+                bring = [jc.BURDEN[b]["bring"][lang] for b in sel]
+                q1, q2, q3 = st.columns(3, gap="medium")
+                q1.markdown(ui.bullet_card("❓ " + L("j_q_h"), qs), unsafe_allow_html=True)
+                q2.markdown(ui.bullet_card("🎒 " + L("j_bring_h"), bring), unsafe_allow_html=True)
+                q3.markdown(ui.bullet_card("💛 " + L("j_tips_h"), ja["tips"][lang]), unsafe_allow_html=True)
 
-            plan_b = [{"icon": jc.BURDEN[b]["icon"], "name": jc.BURDEN[b]["name"][lang], "steps": jc.BURDEN[b]["steps"][lang],
-                       "ask": L("j_ask") + ": " + ", ".join(jc.WHO[w][lang] for w in jc.BURDEN[b]["ask"])} for b in sel]
-            d1, d2 = st.columns(2)
-            d1.download_button(L("j_print_btn"),
-                               printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang]),
-                               file_name=f"piano-{lang}.html", mime="text/html", key="dl_plan", width="stretch")
-            d2.download_button(L("big_btn"),
-                               printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang], big=True),
-                               file_name=f"piano-grande-{lang}.html", mime="text/html", key="dl_plan_big", width="stretch")
-            st.caption(L("j_print_help"))
-            share = "\n".join([f"🧭 {L('share_intro')} – {stg['name'][lang]}"] +
-                               [f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}: {jc.BURDEN[b]['q'][lang]}" for b in sel] +
-                               ["🩺 " + L("j_doctor_hub")])
-            st.markdown(f'<div class="help"><b>🤝 {ui.esc(L("help_h"))}</b><br>{ui.esc(L("help_p"))}</div>', unsafe_allow_html=True)
-            h1, h2, _ = st.columns([1, 1, 2])
-            h1.link_button("💬 " + L("share_wa"), "https://wa.me/?text=" + quote(share), width="stretch", key="sh_wa")
-            h2.link_button("✉️ " + L("share_mail"), f"mailto:?subject={quote(L('share_intro'))}&body={quote(share)}", width="stretch", key="sh_mail")
-            if ss["read_on"]:
-                spoken = " ".join([stg["name"][lang] + "."] + [jc.BURDEN[b]["name"][lang] + ". " + jc.BURDEN[b]["steps"][lang][0] for b in sel])
-                ui.read_aloud(spoken, lang, L("read_btn"), L("read_stop"), key="plan")
+                plan_b = [{"icon": jc.BURDEN[b]["icon"], "name": jc.BURDEN[b]["name"][lang], "steps": jc.BURDEN[b]["steps"][lang],
+                           "ask": L("j_ask") + ": " + ", ".join(jc.WHO[w][lang] for w in jc.BURDEN[b]["ask"])} for b in sel]
+                d1, d2 = st.columns(2)
+                d1.download_button(L("j_print_btn"),
+                                   printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang]),
+                                   file_name=f"piano-{lang}.html", mime="text/html", key="dl_plan", width="stretch")
+                d2.download_button(L("big_btn"),
+                                   printable.plan_html(lang, stg["name"][lang], plan_b, qs, bring, ja["tips"][lang], big=True),
+                                   file_name=f"piano-grande-{lang}.html", mime="text/html", key="dl_plan_big", width="stretch")
+                st.caption(L("j_print_help"))
+                share = "\n".join([f"🧭 {L('share_intro')} – {stg['name'][lang]}"] +
+                                   [f"{jc.BURDEN[b]['icon']} {jc.BURDEN[b]['name'][lang]}: {jc.BURDEN[b]['q'][lang]}" for b in sel] +
+                                   ["🩺 " + L("j_doctor_hub")])
+                st.markdown(f'<div class="help"><b>🤝 {ui.esc(L("help_h"))}</b><br>{ui.esc(L("help_p"))}</div>', unsafe_allow_html=True)
+                h1, h2, _ = st.columns([1, 1, 2])
+                h1.link_button("💬 " + L("share_wa"), "https://wa.me/?text=" + quote(share), width="stretch", key="sh_wa")
+                h2.link_button("✉️ " + L("share_mail"), f"mailto:?subject={quote(L('share_intro'))}&body={quote(share)}", width="stretch", key="sh_mail")
+                if ss["read_on"]:
+                    spoken = " ".join([stg["name"][lang] + "."] + [jc.BURDEN[b]["name"][lang] + ". " + jc.BURDEN[b]["steps"][lang][0] for b in sel])
+                    ui.read_aloud(spoken, lang, L("read_btn"), L("read_stop"), key="plan")
+
+        n1, n2, _n3 = st.columns([1, 1, 3])
+        if step > 0:
+            n1.button("← " + L("wz_back"), key=f"wz_back_{lang}_{step}", on_click=go_step, args=(step - 1,), width="stretch")
+        if step < 3:
+            (n1 if step == 0 else n2).button(L("wz_next") + " →", key=f"wz_next_{lang}_{step}", type="primary", on_click=go_step, args=(step + 1,),
+                      disabled=(step == 2 and not sel), width="stretch")
+        else:
+            n2.button("↺ " + L("wz_restart"), key=f"wz_restart_{lang}", on_click=go_step, args=(0,), width="stretch")
         st.caption("ℹ️ " + L("j_disc"))
 
     # ------------------------------------------------------------ ask (retrieval-only search)

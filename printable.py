@@ -31,6 +31,7 @@ def plan_html(lang: str, stage_name: str, burdens: list[dict], questions: list[s
  .foot {{ margin-top:10px; font-size:12px; color:#475569; border-top:1px solid #CBD5E1; padding-top:5px; }}
 </style></head><body>
 <h1>🧭 {e(tr(lang, 'jp_title'))}</h1><p class="sub">{e(tr(lang, 'jp_sub'))}</p>
+<p style="border:2px solid #0F766E;border-radius:8px;padding:5px 9px">🩺 <b>{e(tr(lang, 'j_doctor_hub'))}</b></p>
 <p><b>{e(tr(lang, 'jp_stage'))}:</b> {e(stage_name)}<br><b>{e(tr(lang, 'jp_weigh'))}:</b> {e(weigh)}</p>
 {cards}
 <h2>{e(tr(lang, 'jp_q'))}</h2><ul>{qs}</ul>

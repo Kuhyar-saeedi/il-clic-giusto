@@ -186,6 +186,8 @@ def render_journey() -> None:
         else:
             stg = jc.STAGE[ss["j_stage"]]
             st.markdown(f"#### {L('j_plan_h')}")
+            st.markdown(f'<div class="card" style="border:3px solid #0F766E">🩺 <b>{ui.esc(L("j_doctor_hub"))}</b></div>',
+                        unsafe_allow_html=True)
             st.markdown(ui.bullet_card(f"{stg['icon']} {L('j_stage_note_h')}", [stg["extra"][lang]]), unsafe_allow_html=True)
             cols = st.columns(2, gap="medium")
             for i, b in enumerate(sel):

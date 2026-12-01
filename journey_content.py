@@ -77,7 +77,7 @@ BURDEN = {
                   "en": ["Ask your ASL whether you are entitled to co-payment exemptions (by condition, income or disability) and which documents are needed.",
                          "Ask whether treatment can be collected at a pharmacy near home instead of the hospital: some Regions offer this, with fewer trips and lower costs.",
                          "Keep receipts for health expenses: many can be tax-deductible. Ask a CAF or patronato."]},
-        "ask": ["urp", "patronato", "pharm"],
+        "ask": ["gp", "urp", "patronato"],
         "q": {"it": "Quali costi sono coperti e per quali posso chiedere un'esenzione o un aiuto?",
               "en": "Which costs are covered and for which can I ask for an exemption or help?"},
         "bring": {"it": "Ricevute e scontrini sanitari raccolti in una busta",

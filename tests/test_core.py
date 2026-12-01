@@ -76,3 +76,8 @@ def test_printable_plan_both_languages():
     for lang in ("it", "en"):
         html = printable.plan_html(lang, "stage", [{"icon": "📄", "name": "N", "steps": ["a", "b"], "ask": "x"}], ["q"], ["b"], ["t"])
         assert "<html" in html and _html.escape(tr(lang, "jp_title")) in html
+
+
+def test_doctor_or_care_team_always_comes_first():
+    for b in jc.BURDENS:
+        assert jc.BURDEN[b]["ask"][0] in ("team", "gp"), b
